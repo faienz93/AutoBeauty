@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { MaintenanceDbCtx, KilometersDbCtx } from '../services/database/databaseContext';
+import { MaintenanceDbCtx, KilometersDbCtx, SyncStatusCtx } from '../services/database/databaseContext';
 
 // Hook personalizzato per il database delle manutenzioni
 export const useMaintenanceDb = () => {
@@ -15,6 +15,14 @@ export const useKilometersDb = () => {
   const context = useContext(KilometersDbCtx);
   if (!context) {
     throw new Error('useKilometersDb must be used within a KilometersDbCtx.Provider');
+  }
+  return context;
+};
+
+export const useSyncStatus = () => {
+  const context = useContext(SyncStatusCtx);
+  if (!context) {
+    throw new Error('useSyncStatus must be used within a SyncStatusCtx.Provider');
   }
   return context;
 };

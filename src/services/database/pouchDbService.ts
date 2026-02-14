@@ -122,4 +122,14 @@ export abstract class PouchDbService {
       throw new Error(`Error running find query: ${error}`);
     }
   }
+
+  async syncWith(remoteUrl: string): Promise<PouchDB.Replication.SyncResultComplete<object>> {
+    try {
+      const remoteDb = new PouchDB(remoteUrl, { skip_setup: true });
+      return await this.db.sync(remoteDb, { batch_size: 100 });
+    } catch (error) {
+      console.error(`Sync error for ${this.db.name}:`, error);
+      throw error;
+    }
+  }
 }
