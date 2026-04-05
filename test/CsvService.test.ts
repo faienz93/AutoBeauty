@@ -32,7 +32,7 @@ describe('CsvService', () => {
       } as unknown as File;
 
       // Mock della funzione parse di Papa
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         // Simula il comportamento asincrono
         setTimeout(() => {
           config.complete({
@@ -71,7 +71,7 @@ describe('CsvService', () => {
         text: vi.fn().mockResolvedValue(csvContent)
       } as unknown as File;
 
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         setTimeout(() => {
           config.complete({
             data: mockData,
@@ -101,7 +101,7 @@ describe('CsvService', () => {
         text: vi.fn().mockResolvedValue(csvContent)
       } as unknown as File;
 
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         setTimeout(() => {
           config.complete({ data: [], errors: [], meta: {} });
         }, 0);
@@ -120,7 +120,7 @@ describe('CsvService', () => {
         text: vi.fn().mockResolvedValue(csvContent)
       } as unknown as File;
 
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         setTimeout(() => {
           config.complete({ data: [], errors: [], meta: {} });
         }, 0);
@@ -140,7 +140,7 @@ describe('CsvService', () => {
         text: vi.fn().mockResolvedValue(csvContent)
       } as unknown as File;
 
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         setTimeout(() => {
           config.complete({ data: mockData, errors: [], meta: {} });
         }, 0);
@@ -167,7 +167,7 @@ describe('CsvService', () => {
         text: vi.fn().mockResolvedValue(csvContent)
       } as unknown as File;
 
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         setTimeout(() => {
           config.complete({
             data: [],
@@ -199,7 +199,7 @@ describe('CsvService', () => {
         text: vi.fn().mockResolvedValue(csvContent)
       } as unknown as File;
 
-      vi.mocked(Papa.parse).mockImplementation((input: any, config: any) => {
+      vi.mocked(Papa.parse).mockImplementation((_input: any, config: any) => {
         setTimeout(() => {
           config.error(new Error('Critical parsing error'));
         }, 0);
