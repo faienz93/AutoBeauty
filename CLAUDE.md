@@ -1,0 +1,102 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Approach
+
+- Think before acting. Read existing files before writing code.
+- Be concise in output but thorough in reasoning.
+- Prefer editing over rewriting whole files.
+- Do not re-read files you have already read unless the file may have changed.
+- Test your code before declaring done.
+- No sycophantic openers or closing fluff.
+- Keep solutions simple and direct.
+- User instructions always override this file.
+
+Read the rules and agent definitions in .claude/ before starting work.
+Whenever working with any third-party library or something similar, you MUST look up the official documentation to ensure that you're working with up-to-date information. Use the DocsExplorer subagent for efficient documentation lookup.
+If necessary check other similar Project to [DeepWiki](https://deepwiki.com/)
+
+## Project Overview
+
+AutoBeauty is a mobile-first (Ionic React + Capacitor) vehicle maintenance tracker. It runs on web, Android, and iOS and works fully offline using PouchDB (IndexedDB on web, SQLite on mobile).
+
+## Environment Setup
+
+Create a `.env` file in the project root before running:
+
+```env
+VITE_ENV_NAME=TEST
+VITE_TEST_CAR_TABLE=car
+VITE_TEST_KM_TABLE=km
+```
+
+Requires Node.js >= 22.13.1.
+
+## Commands
+
+```bash
+npm run dev           # Start Vite dev server at localhost:5173
+npm run build         # lint → tsc → vite build
+npm run lint          # ESLint
+npm run lint:fix      # ESLint with auto-fix
+npm run format        # Prettier format
+npm run format:check  # Prettier check only
+
+npm test              # Run all tests (Vitest)
+npm run test:coverage # Coverage report
+npm run test:ui       # Vitest UI dashboard
+npx vitest test/business.test.ts          # Run single test file
+npx vitest --grep "getMaintenanceKey"     # Run tests matching name
+```
+
+## Architecture
+
+```
+src/
+├── App.tsx                  # Root: IonTabs with 6 routes
+├── pages/                   # Route-level components
+├── components/              # Stateful/form components (use services/hooks)
+├── ui/                      # Pure presentational components (no side effects)
+├── hooks/                   # Custom React hooks (data fetching, context)
+├── services/
+│   ├── database/            # PouchDB abstraction (MaintenanceDbService, KilometersDbService)
+│   ├── csv/                 # CSV import/export via PapaParse
+│   └── env/                 # Environment variable access
+├── utils/
+│   ├── business.ts          # Core domain logic: alerts, grouping, km calculations
+│   ├── dateUtils.ts         # Date parsing/formatting (Italian locale: "10 mag 2025")
+│   └── csvUtils.ts          # CSV helpers
+└── types/                   # TypeScript interfaces (MaintenanceType, KilometersType, etc.)
+
+test/                        # All test files (Vitest + React Testing Library)
+```
+
+**Data flow:** Components access data exclusively through hooks (`useFetchMaintenance`, `useFetchManualKm`, `useDbContext`). The `DatabaseProvider` context wraps the app and provides `MaintenanceDbService` and `KilometersDbService` instances.
+
+## Key Domain Concepts
+
+**Maintenance types** (`MaintenanceType`): `"Tagliando"` (service), `"Gomme"` (tires), `"Revisione"` (inspection)
+
+**Alert thresholds** (defined in `src/utils/business.ts`):
+
+- Tagliando: ≥ 15,000 km since last OR ≥ 2 years
+- Gomme: ≥ 10,000 km since last
+- Revisione: ≥ 24 months since last
+
+**Maintenance record shape:**
+
+```typescript
+{ _id: "mnt-{uuid}", _rev: string, data: string, km: number, costo: number, tipo: MaintenanceType, note?: string }
+```
+
+Dates are stored as Italian-locale strings (`"10 mag 2025"`), not ISO dates.
+
+**PouchDB IDs**: Maintenance records use `mnt-` prefix; km entries use their own prefix. PouchDB indexes are on `km`, `tipo`, and `data` fields.
+
+## Testing Conventions
+
+- Test files live in `test/`, not co-located with source
+- Setup file: `src/setupTests.ts` (cleanup after each test)
+- Tests use Vitest globals (`describe`, `it`, `expect`) — no imports needed for those
+- Ionic components require mocking in component tests (see `test/PageHeader.test.tsx` for the pattern)
