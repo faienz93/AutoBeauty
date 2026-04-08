@@ -17,7 +17,8 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
-    "knip": "knip"
+    "knip": "knip",
+    "assets": "capacitor-assets generate"
   },
   "dependencies": {
     "@capacitor-firebase/authentication": "^7.5.0",
