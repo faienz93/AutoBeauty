@@ -6,6 +6,10 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https'
+  },
+  android: {
+    // Android 16 (API 36) enforces edge-to-edge: let Capacitor add margins for the system bars.
+    adjustMarginsForEdgeToEdge: 'auto'
   }
 };
 
