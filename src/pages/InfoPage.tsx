@@ -15,7 +15,14 @@ import {
 } from '@ionic/react';
 import { cloudUpload, create, list, cafe, build, time, car } from 'ionicons/icons';
 
-const InfoPage: React.FC = () => {
+// Build with VITE_SHOW_DONATIONS=false to ship without the donation links (e.g. if Play review rejects them).
+const SHOW_DONATIONS_DEFAULT = import.meta.env.VITE_SHOW_DONATIONS !== 'false';
+
+interface InfoPageProps {
+  showDonations?: boolean;
+}
+
+const InfoPage: React.FC<InfoPageProps> = ({ showDonations = SHOW_DONATIONS_DEFAULT }) => {
   const openDonationLink = (platform: 'buymeacoffee' | 'paypal') => {
     const links = {
       buymeacoffee: 'https://www.buymeacoffee.com/faienz93',
@@ -106,25 +113,27 @@ const InfoPage: React.FC = () => {
           </IonCardContent>
         </IonCard>
 
-        <IonCard>
-          <IonCardHeader>
-            <IonCardTitle>Supporta l'App</IonCardTitle>
-          </IonCardHeader>
-          <IonCardContent>
-            <p className="ion-padding-bottom">
-              Car Maintenance App è completamente gratuita e open source. Se trovi l'app utile, puoi supportare lo sviluppo con una donazione:
-            </p>
+        {showDonations && (
+          <IonCard>
+            <IonCardHeader>
+              <IonCardTitle>Supporta l'App</IonCardTitle>
+            </IonCardHeader>
+            <IonCardContent>
+              <p className="ion-padding-bottom">
+                Car Maintenance App è completamente gratuita e open source. Se trovi l'app utile, puoi supportare lo sviluppo con una donazione:
+              </p>
 
-            <IonButton expand="block" onClick={() => openDonationLink('buymeacoffee')} className="ion-margin-bottom">
-              <IonIcon icon={cafe} slot="start" />
-              Offrimi un caffè
-            </IonButton>
+              <IonButton expand="block" onClick={() => openDonationLink('buymeacoffee')} className="ion-margin-bottom">
+                <IonIcon icon={cafe} slot="start" />
+                Offrimi un caffè
+              </IonButton>
 
-            <IonButton expand="block" color="secondary" onClick={() => openDonationLink('paypal')}>
-              Dona con PayPal
-            </IonButton>
-          </IonCardContent>
-        </IonCard>
+              <IonButton expand="block" color="secondary" onClick={() => openDonationLink('paypal')}>
+                Dona con PayPal
+              </IonButton>
+            </IonCardContent>
+          </IonCard>
+        )}
       </IonContent>
     </IonPage>
   );
