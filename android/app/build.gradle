@@ -44,6 +44,14 @@ android {
     }
 }
 
+// Fail loudly instead of producing an unsigned release bundle that Play would reject.
+gradle.taskGraph.whenReady { graph ->
+    def wantsRelease = graph.allTasks.any { it.project == project && it.name ==~ /(bundle|assemble|package)Release/ }
+    if (wantsRelease && !keystorePropertiesFile.exists()) {
+        throw new GradleException("Missing android/keystore.properties: release builds must be signed. See docs/play-store/release.md.")
+    }
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
