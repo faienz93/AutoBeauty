@@ -12,10 +12,10 @@ Tieni traccia di tagliandi, gomme e revisione della tua auto. Gratis, offline.
 
 AutoBeauty ti aiuta a ricordare quando la tua auto ha bisogno di manutenzione.
 
-Registra ogni intervento con data, chilometri, tipo e costo. L'app ti avvisa quando è il momento di:
+Registra ogni intervento con data, chilometri, tipo e costo. L'app ti segnala quando è il momento di:
 
 • Gomme: quando superi i 10.000 km dall'ultimo cambio
-• Tagliando: dopo 15.000 km o 2 anni dall'ultimo
+• Tagliando: dopo 15.000 km o quando sono passati 2 anni di calendario dall'ultimo
 • Revisione: dopo 24 mesi dall'ultima
 
 Funzionalità
@@ -27,6 +27,12 @@ Privacy
 I tuoi dati restano sul telefono: nessun account, nessuna pubblicità, nessun tracciamento.
 
 AutoBeauty è gratuita e open source.
+
+## Impostazioni Play Console
+
+- Paesi di distribuzione: **solo Italia**
+- Lingua della scheda: italiano (it-IT)
+- Stato commerciante (DSA): **non commerciante** (account personale)
 
 ## Categoria
 
@@ -44,7 +50,7 @@ URL: https://faienz93.github.io/autobeauty/privacy-policy (da pubblicare con il 
 ## Sicurezza dei dati (Data safety)
 
 - L'app raccoglie o condivide dati utente? **No**
-- Motivazione: i dati sono salvati solo in locale sul dispositivo (PouchDB/IndexedDB); l'app non ha backend. Le informazioni sul dispositivo (`Device.getInfo`) servono solo in locale per l'esportazione CSV e non vengono trasmesse.
+- Motivazione: i dati sono salvati solo in locale sul dispositivo (PouchDB/IndexedDB); l'app non ha backend. Le informazioni sul dispositivo (`Device.getInfo`) servono solo in locale per scegliere la cartella in cui salvare il file CSV esportato e non vengono trasmesse.
 - Crittografia in transito: non applicabile (nessuna trasmissione)
 - Cancellazione dei dati: disinstallando l'app o cancellando i dati dell'app
 
