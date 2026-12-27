@@ -3,14 +3,14 @@ import { IonContent, IonPage } from '@ionic/react';
 import ImportItem from '../components/ImportItem';
 import ExportItem from '../components/ExportItem';
 import DeleteAllItem from '../components/DeleteAllItems';
-import CloudSyncItem from '../components/CloudSyncItem';
+import CloudSyncSection from '../components/CloudSyncSection';
 
 const Setting = () => {
   return (
     <IonPage>
       <Header title="Impostazioni" />
       <IonContent color="light">
-        <CloudSyncItem />
+        <CloudSyncSection />
         <ImportItem />
         <ExportItem />
         <DeleteAllItem />

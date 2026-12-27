@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { CloudData, EmptyCloudError, restoreFromCloud } from '../src/services/firestore/restoreFromCloud';
+
+class FakeDb {
+  deletions = 0;
+  constructor(
+    public docs: object[],
+    private failures = 0,
+    private failure: 'throw' | 'result' = 'throw',
+  ) {}
+
+  async deleteDatabase() {
+    this.deletions++;
+    this.docs = [];
+  }
+
+  async bulkDocs(docs: object[]): Promise<object[]> {
+    if (this.failures > 0) {
+      this.failures--;
+      if (this.failure === 'throw') throw new Error('write failed');
+      return docs.map(() => ({ error: true, name: 'conflict' }));
+    }
+    this.docs = docs;
+    return docs.map(() => ({ ok: true }));
+  }
+}
+
+const local: CloudData = {
+  maintenances: [{ _id: 'mnt-local', _rev: '1-a', data: '10 mag 2025', km: 100, costo: 10, tipo: 'Gomme' }],
+  km: { _id: 'manual-km', _rev: '1-b', data: '10 mag 2025', km: 100 },
+};
+const cloud: CloudData = {
+  maintenances: [{ _id: 'mnt-cloud', data: '11 mag 2025', km: 200, costo: 20, tipo: 'Tagliando' }],
+  km: { _id: 'manual-km', data: '11 mag 2025', km: 200 },
+};
+
+describe('restoreFromCloud', () => {
+  it('keeps the local data when the cloud is empty', async () => {
+    const maintenanceDb = new FakeDb(local.maintenances);
+    const kmDb = new FakeDb([local.km!]);
+    await expect(restoreFromCloud({ maintenances: [], km: null }, local, maintenanceDb, kmDb)).rejects.toBeInstanceOf(EmptyCloudError);
+    expect(maintenanceDb.deletions + kmDb.deletions).toBe(0);
+  });
+
+  it('replaces the local data with the cloud copy', async () => {
+    const maintenanceDb = new FakeDb(local.maintenances);
+    const kmDb = new FakeDb([local.km!]);
+    await restoreFromCloud(cloud, local, maintenanceDb, kmDb);
+    expect(maintenanceDb.docs).toEqual(cloud.maintenances);
+    expect(kmDb.docs).toEqual([cloud.km]);
+  });
+
+  it('keeps the local km when the cloud has none', async () => {
+    const kmDb = new FakeDb([local.km!]);
+    await restoreFromCloud({ ...cloud, km: null }, local, new FakeDb([]), kmDb);
+    expect(kmDb.docs).toEqual([local.km]);
+  });
+
+  it.each(['throw', 'result'] as const)('puts the local data back when a write fails (%s)', async (failure) => {
+    const maintenanceDb = new FakeDb(local.maintenances);
+    const kmDb = new FakeDb([local.km!], 1, failure);
+    await expect(restoreFromCloud(cloud, local, maintenanceDb, kmDb)).rejects.toThrow();
+    expect(maintenanceDb.docs).toMatchObject([{ _id: 'mnt-local', km: 100 }]);
+    expect(maintenanceDb.docs[0]).not.toHaveProperty('_rev');
+    expect(kmDb.docs).toMatchObject([{ _id: 'manual-km', km: 100 }]);
+  });
+});

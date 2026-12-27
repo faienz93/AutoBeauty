@@ -20,6 +20,17 @@ cd android && ./gradlew bundleRelease
 
 Prima di ogni caricamento, incrementa `versionCode` in `android/app/build.gradle`.
 
+## Sincronizzazione cloud (dalla 1.5)
+
+Le build normali non includono login Google e Firebase. Per attivarli, la variabile serve sia alla build sia a `cap sync`:
+
+```bash
+VITE_ENABLE_CLOUD_SYNC=true npm run build
+VITE_ENABLE_CLOUD_SYNC=true npx cap sync android
+```
+
+Prima di pubblicare una build con il cloud: aggiorna privacy policy e Sicurezza dei dati, verifica le regole di Firestore e registra su Firebase le impronte SHA della chiave di caricamento e di Play App Signing.
+
 ## Variante senza link per le donazioni
 
 Se la revisione di Play rifiuta i link a Buy Me a Coffee e PayPal:

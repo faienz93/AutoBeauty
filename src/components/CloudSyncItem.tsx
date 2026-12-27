@@ -18,6 +18,7 @@ import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { firebaseAuth, } from '../firebase';
 import { firestoreSyncService } from '../services/firestore/FirestoreSyncService';
+import { EmptyCloudError, restoreFromCloud } from '../services/firestore/restoreFromCloud';
 import { useFetchMaintenances } from '../hooks/useFetchMaintenance';
 import { useFetchManualKm } from '../hooks/useFetchManualKm';
 import { useMaintenanceDb, useKilometersDb } from '../hooks/useDbContext';
@@ -81,21 +82,12 @@ const CloudSyncItem = () => {
     if (!user) return;
     setLoading(true);
     try {
-      const { maintenances, km } = await firestoreSyncService.download(user.uid);
-
-      await maintenanceDb.deleteDatabase();
-      if (maintenances.length > 0) {
-        await maintenanceDb.bulkDocs(maintenances);
-      }
-
-      await kmDb.deleteDatabase();
-      if (km) {
-        await kmDb.put(km);
-      }
-
-      setToast({ message: `${maintenances.length} record ripristinati dal cloud.`, color: 'success' });
-    } catch {
-      setToast({ message: 'Errore durante il ripristino.', color: 'danger' });
+      const [cloud, maintenances, km] = await Promise.all([firestoreSyncService.download(user.uid), fetchMaintenances(), fetchManualKm()]);
+      await restoreFromCloud(cloud, { maintenances, km }, maintenanceDb, kmDb);
+      setToast({ message: `${cloud.maintenances.length} record ripristinati dal cloud.`, color: 'success' });
+    } catch (error) {
+      const message = error instanceof EmptyCloudError ? 'Nessun dato sul cloud: i dati locali non sono stati modificati.' : 'Errore durante il ripristino.';
+      setToast({ message, color: 'danger' });
     } finally {
       setLoading(false);
     }

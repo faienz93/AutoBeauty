@@ -1,9 +1,15 @@
+import { readFileSync } from 'node:fs';
 import type { CapacitorConfig } from '@capacitor/cli';
+
+// Without VITE_ENABLE_CLOUD_SYNC=true the native Firebase plugin is left out of the app.
+const cloudSync = process.env.VITE_ENABLE_CLOUD_SYNC === 'true';
+const dependencies = Object.keys(JSON.parse(readFileSync('package.json', 'utf8')).dependencies);
 
 const config: CapacitorConfig = {
   appId: 'auto.beauty.app',
   appName: 'AutoBeauty',
   webDir: 'dist',
+  includePlugins: dependencies.filter((name) => cloudSync || name !== '@capacitor-firebase/authentication'),
   server: {
     androidScheme: 'https'
   },
