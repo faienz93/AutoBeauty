@@ -13,7 +13,10 @@ import {
   IonLabel,
   IonButton,
 } from '@ionic/react';
-import { cloudUpload, create, list, cafe, build, time, car } from 'ionicons/icons';
+import { cloudUpload, create, list, cafe, build, time, car, shieldCheckmark } from 'ionicons/icons';
+
+// Google Play requires the privacy policy to be reachable from inside the app too.
+const PRIVACY_POLICY_URL = 'https://faienz93.github.io/autobeauty/privacy-policy';
 
 // Build with VITE_SHOW_DONATIONS=false to ship without the donation links (e.g. if Play review rejects them).
 const SHOW_DONATIONS_DEFAULT = import.meta.env.VITE_SHOW_DONATIONS !== 'false';
@@ -134,6 +137,20 @@ const InfoPage: React.FC<InfoPageProps> = ({ showDonations = SHOW_DONATIONS_DEFA
             </IonCardContent>
           </IonCard>
         )}
+
+        <IonCard>
+          <IonCardHeader>
+            <IonCardTitle>Privacy</IonCardTitle>
+          </IonCardHeader>
+          <IonCardContent>
+            <p className="ion-padding-bottom">I tuoi dati restano sul telefono: AutoBeauty non raccoglie e non condivide dati personali.</p>
+
+            <IonButton expand="block" fill="outline" onClick={() => window.open(PRIVACY_POLICY_URL, '_blank')}>
+              <IonIcon icon={shieldCheckmark} slot="start" />
+              Leggi la privacy policy
+            </IonButton>
+          </IonCardContent>
+        </IonCard>
       </IonContent>
     </IonPage>
   );

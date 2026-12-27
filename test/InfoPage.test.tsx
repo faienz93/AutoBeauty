@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import InfoPage from '../src/pages/InfoPage';
 
 describe('InfoPage', () => {
@@ -14,5 +14,13 @@ describe('InfoPage', () => {
     expect(screen.queryByText("Supporta l'App")).not.toBeInTheDocument();
     expect(screen.queryByText('Offrimi un caffè')).not.toBeInTheDocument();
     expect(screen.queryByText('Dona con PayPal')).not.toBeInTheDocument();
+  });
+
+  it.each([true, false])('opens the privacy policy (showDonations: %s)', (showDonations) => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<InfoPage showDonations={showDonations} />);
+    fireEvent.click(screen.getByText('Leggi la privacy policy'));
+    expect(open).toHaveBeenCalledWith('https://faienz93.github.io/autobeauty/privacy-policy', '_blank');
+    open.mockRestore();
   });
 });
