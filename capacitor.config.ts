@@ -14,6 +14,10 @@ const config: CapacitorConfig = {
       clientId: '666670774455-jt0oj893nunmp5s7340ifseg9thgcjfk.apps.googleusercontent.com',
     },
   },
+  android: {
+    // Android 16 (API 36) enforces edge-to-edge: let Capacitor add margins for the system bars.
+    adjustMarginsForEdgeToEdge: 'auto'
+  }
 };
 
 export default config;
