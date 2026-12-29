@@ -100,3 +100,17 @@ Dates are stored as Italian-locale strings (`"10 mag 2025"`), not ISO dates.
 - Setup file: `src/setupTests.ts` (cleanup after each test)
 - Tests use Vitest globals (`describe`, `it`, `expect`) — no imports needed for those
 - Ionic components require mocking in component tests (see `test/PageHeader.test.tsx` for the pattern)
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub Issues in `faienz93/AutoBeauty`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
