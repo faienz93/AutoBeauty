@@ -75,12 +75,7 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
           <IonItem lines="inset" slot="header">
             <Controller
               render={({ field }) => (
-                <DataPickerPopup
-                  name="data"
-                  title="Scegli data"
-                  currentDate={field.value}
-                  onChange={(date: Date) => field.onChange(getDateToString(date))}
-                />
+                <DataPickerPopup name="data" title="Scegli data" currentDate={field.value} onChange={(date: Date) => field.onChange(getDateToString(date))} />
               )}
               control={control}
               name="data"

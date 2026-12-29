@@ -18,7 +18,7 @@ const resolver = toResolver(parseManualKm);
 
 const NewManualKmPage: React.FC = () => {
   const dbKm = useKilometersDb();
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [toast, setToast] = useState<{ message: string; color: 'success' | 'danger' } | null>(null);
   const [rev, setRev] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -65,25 +65,22 @@ const NewManualKmPage: React.FC = () => {
     });
     setRev(undefined);
 
-    setIsSuccess(false);
+    setToast(null);
   });
 
   if (loading) return <div>Caricamento…</div>;
 
-  const updateManualKm = async (newKm: Kilometers) => {
-    try {
-      await dbKm.put(newKm);
-
-      setIsSuccess((prevValue) => !prevValue);
-    } catch (error) {
-      console.error('Error adding Kilometer:', error);
-      setIsSuccess(false);
-    }
-  };
-
   const onSubmitForm: SubmitHandler<ManualKmData> = async (data) => {
-    // _rev is there only when a Manual km was already saved
-    await updateManualKm({ _id: manualKmKey, ...(rev && { _rev: rev }), ...data });
+    try {
+      // _rev is there only when a Manual km was already saved
+      const manualKm: Kilometers = { _id: manualKmKey, ...(rev && { _rev: rev }), ...data };
+      const saved = await dbKm.put(manualKm);
+      setRev(saved.rev);
+      setToast({ message: 'Kilometraggio aggiunto con successo!', color: 'success' });
+    } catch (error) {
+      console.error('Error saving manual km:', error);
+      setToast({ message: 'Errore durante la modifica del Kilometraggio', color: 'danger' });
+    }
   };
 
   return (
@@ -133,13 +130,7 @@ const NewManualKmPage: React.FC = () => {
           </IonButton>
         </form>
 
-        <IonToast
-          isOpen={isSuccess}
-          onDidDismiss={() => setIsSuccess((prevValue) => !prevValue)}
-          message={isSuccess ? 'Kilometraggio aggiunto con successo!' : 'Errore durante la modifica del Kilometraggio'}
-          duration={3000}
-          color={isSuccess ? 'success' : 'danger'}
-        />
+        <IonToast isOpen={toast !== null} onDidDismiss={() => setToast(null)} message={toast?.message} duration={3000} color={toast?.color} />
       </IonContent>
     </IonPage>
   );

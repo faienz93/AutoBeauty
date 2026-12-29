@@ -8,11 +8,14 @@ const renderForm = (editData?: Maintenance) => {
   const { container } = render(
     <FormMaintenance editData={editData} onChangeFormSumbission={onSave}>
       <></>
-    </FormMaintenance>,
+    </FormMaintenance>
   );
-  const field = (name: string) => container.querySelector(`ion-input[name="${name}"]`) as HTMLIonInputElement;
-  const type = (name: string, value: string) => fireEvent(field(name), new CustomEvent('ionInput', { detail: { value } }));
-  const leave = (name: string) => fireEvent(field(name), new CustomEvent('ionBlur'));
+  const field = (name: string) =>
+    container.querySelector(`ion-input[name="${name}"]`) as HTMLIonInputElement;
+  const type = (name: string, value: string) =>
+    fireEvent(field(name), new CustomEvent('ionInput', { detail: { value } }));
+  const leave = (name: string) =>
+    fireEvent(field(name), new CustomEvent('ionBlur'));
   const submit = () => fireEvent.submit(container.querySelector('form')!);
   return { onSave, field, type, leave, submit };
 };
@@ -29,7 +32,11 @@ describe('FormMaintenance', () => {
     leave('costo');
     expect(field('costo').value).toBe('15000');
     submit();
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ km: 80000, costo: 15000, tipo: 'Tagliando' })));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ km: 80000, costo: 15000, tipo: 'Tagliando' })
+      )
+    );
   });
 
   it('starts with an empty cost and refuses to save without it', async () => {
@@ -42,7 +49,15 @@ describe('FormMaintenance', () => {
   });
 
   it('keeps id, revision and values when a saved maintenance is submitted unchanged', async () => {
-    const saved: Maintenance = { _id: 'mnt-1', _rev: '2-b', data: '10 mag 2025', km: 83938.5, costo: 1234.5, tipo: 'Gomme', note: 'x' };
+    const saved: Maintenance = {
+      _id: 'mnt-1',
+      _rev: '2-b',
+      data: '10 mag 2025',
+      km: 83938.5,
+      costo: 1234.5,
+      tipo: 'Gomme',
+      note: 'x'
+    };
     const { onSave, submit } = renderForm(saved);
     submit();
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(saved));
