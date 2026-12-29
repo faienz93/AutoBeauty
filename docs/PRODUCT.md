@@ -1,0 +1,51 @@
+# Product
+
+This document covers what AutoBeauty is for, what fits its scope, and what we decline.
+See [DESIGN.md](DESIGN.md) for how it looks and [SECURITY.md](SECURITY.md) for how it protects data.
+
+## The job
+
+AutoBeauty tells private car owners which maintenance their car needs now.
+
+Typical use: Marta comes back from the garage. She opens **Aggiungi** and records a Tagliando with date, km, cost and a note.
+Weeks later she updates the manual km in the **KM** tab.
+Home then shows one card each for the latest Tagliando, Gomme and Revisione. Gomme says "Da fare", so she books a tyre change.
+
+## Principles
+
+- **The alert comes first.** Home answers "what is due?" without a tap. The history exists to compute that answer.
+  Rules out: moving the status cards off Home, or placing costs or charts above them.
+- **Alerts come from two inputs.** They use the maintenance history and the current km, which is the higher of the manual km and the highest recorded km.
+  The thresholds live only in `src/utils/business.ts`. Rules out: a second copy of the threshold logic in a component.
+- **Everything works offline and without an account.** Rules out: any screen or alert that waits for the network or a login.
+- **The cloud is an optional manual backup.** The user uploads a copy and restores it on a new phone.
+  Rules out: automatic sync, merging devices, and text that promises "sincronizzazione".
+- **The user can take the history away.** CSV import and export stay available, free, and independent of the cloud backup.
+- **Italian until i18n lands.** New UI text is Italian only. Other languages arrive in one dedicated change.
+  That change must also stop storing dates as Italian text (`"10 mag 2025"`). Rules out: single translated strings or screens.
+
+## Scope
+
+Open to the approved roadmap:
+
+- Cloud backup (planned for 1.5). The code exists behind `VITE_ENABLE_CLOUD_SYNC` and is off by default.
+- More than one car for the same private owner. Today the app tracks a single car.
+- More languages, as described above.
+- Opt-in crash reports, under the conditions in [SECURITY.md](SECURITY.md#what-must-hold).
+
+Bug fixes are always in scope. Anything else starts as a GitHub issue and waits for the maintainer's yes.
+A pull request that adds an unapproved feature is declined until its issue is approved.
+
+## Not goals
+
+- **Ads or usage analytics.** The Play listing and the privacy policy promise users neither.
+- **A required account.** It would break offline use, and the alerts do not need one.
+- **Expense tracking.** No fuel, road tax, insurance or cost reports. `costo` is a detail of a maintenance, not a budget.
+- **Fleet or business use.** No drivers, roles or shared vehicles. The user is a private owner.
+- **Paid features.** No subscriptions or premium tier. Optional donation links are the only money in the app.
+
+## Open decisions
+
+- TODO: decide whether users can change the alert thresholds. Today they are fixed.
+- TODO: decide whether maintenance types beyond Tagliando, Gomme and Revisione are in scope.
+- TODO: decide whether the CSV export must include the manual km. Today it holds only the maintenance history.

@@ -17,6 +17,10 @@ Read the rules and agent definitions in .claude/ before starting work.
 Whenever working with any third-party library or something similar, you MUST look up the official documentation to ensure that you're working with up-to-date information. Use the DocsExplorer subagent for efficient documentation lookup.
 If necessary check other similar Project to [DeepWiki](https://deepwiki.com/)
 
+## Project principles
+
+Read `docs/PRODUCT.md` before proposing or adding a feature, `docs/DESIGN.md` before changing anything visible, and `docs/SECURITY.md` before touching stored data, CSV import/export, the cloud backup, login or network calls.
+
 ## Project Overview
 
 AutoBeauty is a mobile-first (Ionic React + Capacitor) vehicle maintenance tracker. It runs on web, Android, and iOS and works fully offline using PouchDB (IndexedDB on web, SQLite on mobile).
