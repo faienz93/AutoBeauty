@@ -1,0 +1,83 @@
+name: CI
+
+# Every pull request and push: lint, types, build, tests.
+# A version tag such as 1.4.2: the same checks, then a signed bundle sent to Play internal testing.
+on:
+  pull_request:
+  push:
+    branches: [master, 'release/**']
+    tags: ['[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+env:
+  # These name the databases on the user's phone: changing them hides the data already saved.
+  VITE_ENV_NAME: TEST
+  VITE_TEST_CAR_TABLE: car
+  VITE_TEST_KM_TABLE: km
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build # lint, types, build
+      - run: npx vitest run
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: play-store
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag must match versionName
+        run: grep -qF "versionName \"$GITHUB_REF_NAME\"" android/app/build.gradle
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+
+      - name: Add the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          # A backslash is an escape character in .properties files.
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/upload.jks"
+            printf 'storePassword=%s\n' "${STORE_PASSWORD//\\/\\\\}"
+            printf 'keyAlias=autobeauty\n'
+            printf 'keyPassword=%s\n' "${KEY_PASSWORD//\\/\\\\}"
+          } > android/keystore.properties
+
+      - run: ./gradlew bundleRelease
+        working-directory: android
+
+      # Pinned to a commit because it receives the Play credentials.
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: auto.beauty.app
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          tracks: internal
+          whatsNewDirectory: docs/play-store/whatsnew

@@ -35,7 +35,7 @@ The first priority is not losing the user's history. The second is that data lea
 7. **Firestore rules protect the cloud copy.** Each user can read and write only `users/{uid}` with their own `uid`. Never rely on client code for this.
 8. **Crash reports are opt-in.** The SDK starts only after the user agrees. Never initialise it at startup by default.
 9. **Privacy text ships first.** Before a release sends new data anywhere, update `docs/play-store/privacy-policy.md` and the Play Data safety form.
-10. **No secrets in `VITE_` variables.** Vite copies the ones the code uses into the app. Signing passwords stay in `android/keystore.properties`, ignored by git.
+10. **No secrets in `VITE_` variables.** Vite copies the ones the code uses into the app. Signing passwords stay in `android/keystore.properties`, ignored by git, and in the secrets of the `play-store` GitHub environment.
 
 ## Not in scope
 
