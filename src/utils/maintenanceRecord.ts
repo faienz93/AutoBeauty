@@ -34,7 +34,7 @@ const MAX_NOTE_LENGTH = 100;
  */
 export const parseItalianNumber = (text: string): number | undefined => {
   const value = text.trim();
-  if (/^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(value)) return Number(value.replace(/\./g, '').replace(',', '.'));
+  if (/^0*[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(value)) return Number(value.replace(/\./g, '').replace(',', '.'));
   if (/^\d+([.,]\d{1,2})?$/.test(value)) return Number(value.replace(',', '.'));
   return undefined;
 };

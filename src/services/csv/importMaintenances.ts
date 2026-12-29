@@ -75,8 +75,8 @@ export const importMaintenances = async (text: string, db: BulkDb): Promise<void
   if (!results.some((result) => 'error' in result)) return;
 
   const saved = results.filter((result): result is { id: string; rev: string } => !('error' in result));
-  const removed = await db.bulkDocs(saved.map(({ id, rev }) => ({ _id: id, _rev: rev, _deleted: true })));
-  if (removed.some((result) => 'error' in result)) {
+  const removed = await db.bulkDocs(saved.map(({ id, rev }) => ({ _id: id, _rev: rev, _deleted: true }))).catch(() => null);
+  if (!removed || removed.some((result) => 'error' in result)) {
     throw new CsvImportError('Alcune righe potrebbero essere state salvate: controlla la Lista.');
   }
   throw new CsvImportError('Nessuna riga importata: il database ha rifiutato alcune righe.');

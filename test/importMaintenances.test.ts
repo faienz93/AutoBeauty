@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CsvService } from '../src/services/csv/csvParser';
 import {
   importMaintenances,
@@ -116,6 +116,20 @@ describe('importMaintenances', () => {
       )
     ).rejects.toThrow('Nessuna riga importata');
     expect(db.docs.size).toBe(0);
+  });
+
+  it('says to check the list when the rows just added cannot be removed', async () => {
+    const db = new FakeDb(200);
+    const bulkDocs = db.bulkDocs.bind(db);
+    vi.spyOn(db, 'bulkDocs')
+      .mockImplementationOnce(bulkDocs)
+      .mockRejectedValueOnce(new Error('database closed'));
+    await expect(
+      importMaintenances(
+        csv('10 mag 2025|100|Gomme|10|', '10 mag 2025|200|Gomme|10|'),
+        db
+      )
+    ).rejects.toThrow('controlla la Lista');
   });
 
   it('imports a file exported by the app with the same data', async () => {

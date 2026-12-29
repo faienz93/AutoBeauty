@@ -41,7 +41,9 @@ describe('parseItalianNumber', () => {
     ['45,50', 45.5],
     ['45.50', 45.5],
     [' 45,5 ', 45.5],
-    ['0', 0]
+    ['0', 0],
+    ['015.000', 15000], // typed after the 0 the km field starts with
+    ['015000', 15000]
   ])('reads %s', (text, expected) => {
     expect(parseItalianNumber(text)).toBe(expected);
   });
