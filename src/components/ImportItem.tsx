@@ -1,12 +1,11 @@
 import React, { useRef, useState } from 'react';
-import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonIcon, IonItem, IonLabel, IonToast } from '@ionic/react';
+import { IonAlert, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonIcon, IonItem, IonLabel, IonToast } from '@ionic/react';
 import { addOutline, cloudUpload, informationCircle } from 'ionicons/icons';
-import { CsvService } from '../services/csv/csvParser';
-import { Maintenance, MaintenanceType } from '../types/MaintenanceType';
-import { getDateToString, getStringToDate, parseItalianNumber } from '../utils/dateUtils';
+import { CsvImportError, importMaintenances } from '../services/csv/importMaintenances';
+import { Maintenance } from '../types/MaintenanceType';
 import { useMaintenanceDb } from '../hooks/useDbContext';
-import { getUUIDKey } from '../utils/business';
 import { exportOnFileSystem } from '../utils/csvUtils';
+import './ImportItem.css';
 
 const data: Maintenance[] = [
   {
@@ -32,7 +31,7 @@ const ImportItem = () => {
   const [file, setFile] = useState<File | null>(null);
   const [toast, setToast] = useState<{ message: string; color: 'success' | 'danger' | 'warning' } | null>(null);
   const [label, setLabel] = useState('Nessun File scelto');
-  const csvService = new CsvService();
+  const [importError, setImportError] = useState<string | null>(null);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
@@ -54,32 +53,16 @@ const ImportItem = () => {
     if (!file) return;
 
     try {
-      const importedItemFromCsv = (await csvService.importCsv(file)) as Maintenance[];
-
-      // Parse result
-      const convertedItems: Maintenance[] = importedItemFromCsv.map((item) => ({
-        _id: getUUIDKey(),
-        data: getDateToString(getStringToDate(item.data)),
-        km: parseItalianNumber(item.km), // gestisce numeri con virgola italiana
-        tipo: item.tipo as MaintenanceType,
-        costo: parseItalianNumber(item.costo), // gestisce numeri con virgola italiana
-        note: item.note || '',
-      }));
-
-      const result = await db.bulkDocs(convertedItems);
-      if (result) {
-        setToast({ message: 'File salvato con successo!', color: 'success' });
-        setFile(null);
-        setLabel('Nessun File scelto');
-        if (inputRef.current) {
-          inputRef.current.value = '';
-        }
-      }
+      await importMaintenances(await file.text(), db);
+      setToast({ message: 'File salvato con successo!', color: 'success' });
     } catch (error) {
       console.error(error);
-      setToast({ message: "Errore durante l'operazione.", color: 'danger' });
+      setImportError(error instanceof CsvImportError ? error.message : "Errore durante l'operazione.");
+    } finally {
       setFile(null);
       setLabel('Nessun File scelto');
+      // Without this, choosing the same file again after correcting it does nothing.
+      if (inputRef.current) inputRef.current.value = '';
     }
   };
 
@@ -126,6 +109,14 @@ const ImportItem = () => {
           </IonButton>
         </IonCardContent>
       </IonCard>
+      <IonAlert
+        isOpen={importError !== null}
+        header="Importazione non riuscita"
+        message={importError ?? ''}
+        cssClass="import-error"
+        buttons={['OK']}
+        onDidDismiss={() => setImportError(null)}
+      />
       <IonToast isOpen={toast !== null} onDidDismiss={() => setToast(null)} message={toast?.message} duration={3000} color={toast?.color} />
     </>
   );

@@ -28,7 +28,7 @@ The first priority is not losing the user's history. The second is that data lea
 2. **A restore cannot lose local data.** Replace local data only through `restoreFromCloud`, which refuses an empty cloud and rolls back on failure.
    Never call `deleteDatabase` and then write the new data by hand.
 3. **Check every bulk write.** `bulkDocs` returns failures in its result instead of throwing. Look for `'error' in result`, not just a truthy result.
-4. **CSV rows follow the form's rules.** Valid type, date not in the future, km 1 to 999,999, cost 0.01 to 999,999, note up to 100 characters.
+4. **CSV rows follow the form's rules.** Both use `parseMaintenance` in `src/utils/maintenanceRecord.ts`. Valid type, real date not in the future, km 1 to 999,999, cost 0 to 999,999 (0 means free or unknown), note up to 100 characters.
    If one row fails, import nothing and name the row. Never cast parsed rows with `as Maintenance[]` and save them.
 5. **Firebase stays behind the flag.** Only `CloudSyncSection` loads it, with a lazy import. No static import of `src/firebase.ts` from other screens.
 6. **Data is sent only after a user action.** No upload at startup, on save, or in the background.
@@ -49,7 +49,7 @@ The first priority is not losing the user's history. The second is that data lea
 The code breaks these rules today:
 
 - Rule 1: "Carica sul cloud" replaces the cloud copy without asking, even when the phone is empty.
-- Rules 3 and 4: `ImportItem` does not validate rows and reports success even if some were not saved.
+- Rule 4: a cloud restore does not check the records it downloads. It moves to `parseMaintenance` with the 1.5 work.
 - Rule 7: the Firestore rules are not in this repository and have not been checked.
 
 ## Open decisions

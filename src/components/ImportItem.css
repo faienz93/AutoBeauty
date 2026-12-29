@@ -1,0 +1,4 @@
+/* One error per line */
+.import-error .alert-message {
+  white-space: pre-line;
+}
