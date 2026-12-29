@@ -107,7 +107,7 @@
    VITE_TEST_KM_TABLE=km
    ```
 
-2. **Personalizza i valori** secondo le tue esigenze specifiche.
+2. **Usa questi valori così come sono**: danno il nome ai database dell'app. Con altri valori l'app apre un database vuoto.
 
 ## 🎯 Utilizzo
 
@@ -228,7 +228,7 @@ Questo progetto è rilasciato sotto licenza **MIT** - vedi il file [LICENSE](LIC
    VITE_TEST_KM_TABLE=km
    ```
 
-2. **Customize values** according to your specific needs.
+2. **Use these values as they are**: they name the app's databases. With other values the app opens an empty database.
 
 ## 🎯 Usage
 

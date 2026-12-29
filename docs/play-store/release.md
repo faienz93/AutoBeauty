@@ -2,7 +2,7 @@
 
 ## Rilascio automatico
 
-La CI ([ci.yml](../../.github/workflows/ci.yml)) esegue lint, build e test a ogni pull request. Con un tag di versione firma anche il bundle e lo carica nel **test interno**.
+La CI ([ci.yml](../../.github/workflows/ci.yml)) esegue formattazione, lint, build e test a ogni pull request. Con un tag di versione firma anche il bundle e lo carica nel **test interno**.
 
 1. In `android/app/build.gradle` aumenta `versionCode` e `versionName`.
 2. Aggiorna le note in `whatsnew/whatsnew-it-IT` (massimo 500 caratteri).
