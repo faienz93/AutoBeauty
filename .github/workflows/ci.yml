@@ -1,6 +1,6 @@
 name: CI
 
-# Every pull request and push: lint, types, build, tests.
+# Every pull request and push: formatting, lint, types, build, tests.
 # A version tag such as 1.4.2: the same checks, then a signed bundle sent to Play internal testing.
 on:
   pull_request:
@@ -28,6 +28,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm run build # lint, types, build
       - run: npx vitest run
 

@@ -2,7 +2,7 @@
 
 ## Rilascio automatico
 
-La CI ([ci.yml](../../.github/workflows/ci.yml)) esegue lint, build e test a ogni pull request. Con un tag di versione firma anche il bundle e lo carica nel **test interno**.
+La CI ([ci.yml](../../.github/workflows/ci.yml)) esegue formattazione, lint, build e test a ogni pull request. Con un tag di versione firma anche il bundle e lo carica nel **test interno**.
 
 1. In `android/app/build.gradle` aumenta `versionCode` e `versionName`.
 2. Aggiorna le note in `whatsnew/whatsnew-it-IT` (massimo 500 caratteri).
@@ -18,12 +18,12 @@ Il passaggio dal test interno al test chiuso si fa a mano nella Play Console, do
 
 In GitHub, **Settings → Environments**, crea `play-store`, limita i tag consentiti a `*.*` e aggiungi questi secret:
 
-| Secret | Valore |
-|---|---|
-| `ANDROID_KEYSTORE_BASE64` | risultato di `base64 -w0 ~/keystores/autobeauty.jks` |
-| `ANDROID_KEYSTORE_PASSWORD` | `storePassword` |
-| `ANDROID_KEY_PASSWORD` | `keyPassword` |
-| `PLAY_SERVICE_ACCOUNT_JSON` | chiave JSON di un account di servizio Google Cloud |
+| Secret                      | Valore                                               |
+| --------------------------- | ---------------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`   | risultato di `base64 -w0 ~/keystores/autobeauty.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | `storePassword`                                      |
+| `ANDROID_KEY_PASSWORD`      | `keyPassword`                                        |
+| `PLAY_SERVICE_ACCOUNT_JSON` | chiave JSON di un account di servizio Google Cloud   |
 
 Per l'account di servizio: in Google Cloud attiva la **Google Play Android Developer API** e crea l'account con una chiave JSON. Poi, nella Play Console, invita la sua email in **Utenti e autorizzazioni**, solo per AutoBeauty e solo con il permesso di rilasciare nei canali di test.
 

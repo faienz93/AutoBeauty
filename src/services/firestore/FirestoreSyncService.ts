@@ -39,10 +39,7 @@ export class FirestoreSyncService {
   }
 
   async download(uid: string): Promise<{ maintenances: Maintenance[]; km: Kilometers | null }> {
-    const [snapshot, kmSnap] = await Promise.all([
-      getDocs(this.maintenancesCol(uid)),
-      getDoc(this.kmDocRef(uid)),
-    ]);
+    const [snapshot, kmSnap] = await Promise.all([getDocs(this.maintenancesCol(uid)), getDoc(this.kmDocRef(uid))]);
 
     const maintenances = snapshot.docs.map((d) => ({ ...d.data(), _id: d.id }) as Maintenance);
     const km = kmSnap.exists() ? ({ ...kmSnap.data(), _id: 'manual-km' } as Kilometers) : null;

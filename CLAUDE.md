@@ -4,16 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Approach
 
-- Think before acting. Read existing files before writing code.
-- Be concise in output but thorough in reasoning.
-- Prefer editing over rewriting whole files.
-- Do not re-read files you have already read unless the file may have changed.
-- Test your code before declaring done.
-- No sycophantic openers or closing fluff.
 - Keep solutions simple and direct.
+- Run the tests before declaring done; fix failures before moving on.
 - User instructions always override this file.
 
-Read the rules and agent definitions in .claude/ before starting work.
 Whenever working with any third-party library or something similar, you MUST look up the official documentation to ensure that you're working with up-to-date information. Use the DocsExplorer subagent for efficient documentation lookup.
 If necessary check other similar Project to [DeepWiki](https://deepwiki.com/)
 
@@ -23,7 +17,7 @@ Read `docs/PRODUCT.md` before proposing or adding a feature, `docs/DESIGN.md` be
 
 ## Project Overview
 
-AutoBeauty is a mobile-first (Ionic React + Capacitor) vehicle maintenance tracker. It runs on web, Android, and iOS and works fully offline using PouchDB (IndexedDB on web, SQLite on mobile).
+AutoBeauty is a mobile-first (Ionic React + Capacitor) vehicle maintenance tracker. It runs on web, Android, and iOS and works fully offline using PouchDB on IndexedDB, on phones too: the SQLite adapter is registered but never selected.
 
 ## Environment Setup
 
@@ -35,6 +29,8 @@ VITE_TEST_CAR_TABLE=car
 VITE_TEST_KM_TABLE=km
 ```
 
+These name the databases on users' phones: another value opens an empty database, and saved data seems lost. A build stops if one is missing.
+
 Requires Node.js >= 22.13.1.
 
 ## Commands
@@ -45,7 +41,7 @@ npm run build         # lint → tsc → vite build
 npm run lint          # ESLint
 npm run lint:fix      # ESLint with auto-fix
 npm run format        # Prettier format
-npm run format:check  # Prettier check only
+npm run format:check  # Prettier check only (CI runs it)
 
 npm test              # Run all tests (Vitest)
 npm run test:coverage # Coverage report
@@ -58,7 +54,7 @@ npx vitest --grep "getMaintenanceKey"     # Run tests matching name
 
 ```
 src/
-├── App.tsx                  # Root: IonTabs with 6 routes
+├── App.tsx                  # Root: IonTabs, 6 tabs
 ├── pages/                   # Route-level components
 ├── components/              # Stateful/form components (use services/hooks)
 ├── ui/                      # Pure presentational components (no side effects)
@@ -66,9 +62,11 @@ src/
 ├── services/
 │   ├── database/            # PouchDB abstraction (MaintenanceDbService, KilometersDbService)
 │   ├── csv/                 # CSV import/export via PapaParse
+│   ├── firestore/           # Cloud backup, off unless VITE_ENABLE_CLOUD_SYNC=true
 │   └── env/                 # Environment variable access
 ├── utils/
 │   ├── business.ts          # Core domain logic: alerts, grouping, km calculations
+│   ├── maintenanceRecord.ts # Rules for a valid Maintenance or Manual km: forms and CSV import use them, cloud restore does not yet
 │   ├── dateUtils.ts         # Date parsing/formatting (Italian locale: "10 mag 2025")
 │   └── csvUtils.ts          # CSV helpers
 └── types/                   # TypeScript interfaces (MaintenanceType, KilometersType, etc.)
@@ -84,7 +82,7 @@ test/                        # All test files (Vitest + React Testing Library)
 
 **Alert thresholds** (defined in `src/utils/business.ts`):
 
-- Tagliando: ≥ 15,000 km since last OR ≥ 2 years
+- Tagliando: ≥ 15,000 km since last OR ≥ 2 calendar years (Dec 2024 is due in Jan 2026)
 - Gomme: ≥ 10,000 km since last
 - Revisione: ≥ 24 months since last
 
@@ -97,6 +95,10 @@ test/                        # All test files (Vitest + React Testing Library)
 Dates are stored as Italian-locale strings (`"10 mag 2025"`), not ISO dates.
 
 **PouchDB IDs**: Maintenance records use `mnt-` prefix; km entries use their own prefix. PouchDB indexes are on `km`, `tipo`, and `data` fields.
+
+## Formatting
+
+Prettier has two configurations: `src/.prettierrc` (160 columns) for the app, `.prettierrc` (80 columns) for everything else. Run `npx prettier --write` on the files you change.
 
 ## Testing Conventions
 
