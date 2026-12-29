@@ -16,11 +16,17 @@ describe('InfoPage', () => {
     expect(screen.queryByText('Dona con PayPal')).not.toBeInTheDocument();
   });
 
-  it.each([true, false])('opens the privacy policy (showDonations: %s)', (showDonations) => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    render(<InfoPage showDonations={showDonations} />);
-    fireEvent.click(screen.getByText('Leggi la privacy policy'));
-    expect(open).toHaveBeenCalledWith('https://faienz93.github.io/autobeauty/privacy-policy', '_blank');
-    open.mockRestore();
-  });
+  it.each([true, false])(
+    'opens the privacy policy (showDonations: %s)',
+    (showDonations) => {
+      const open = vi.spyOn(window, 'open').mockReturnValue(null);
+      render(<InfoPage showDonations={showDonations} />);
+      fireEvent.click(screen.getByText('Leggi la privacy policy'));
+      expect(open).toHaveBeenCalledWith(
+        'https://faienz93.github.io/autobeauty/privacy-policy',
+        '_blank'
+      );
+      open.mockRestore();
+    }
+  );
 });

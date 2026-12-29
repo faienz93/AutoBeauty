@@ -68,8 +68,8 @@ L'app non contiene annunci.
 
 ## Asset grafici
 
-| Asset | Requisito | File |
-|---|---|---|
-| Icona | 512×512 PNG | `docs/play-store/assets/icon-512.png` |
-| Immagine in evidenza | 1024×500 PNG/JPG | `docs/play-store/assets/feature-graphic.png` |
-| Screenshot telefono | 2–8, lato min 320px | `docs/play-store/assets/screenshot-*.png` |
+| Asset                | Requisito           | File                                         |
+| -------------------- | ------------------- | -------------------------------------------- |
+| Icona                | 512×512 PNG         | `docs/play-store/assets/icon-512.png`        |
+| Immagine in evidenza | 1024×500 PNG/JPG    | `docs/play-store/assets/feature-graphic.png` |
+| Screenshot telefono  | 2–8, lato min 320px | `docs/play-store/assets/screenshot-*.png`    |

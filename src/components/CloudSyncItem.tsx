@@ -1,22 +1,10 @@
 import { useState, useEffect } from 'react';
-import {
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
-  IonIcon,
-  IonItem,
-  IonLabel,
-  IonSpinner,
-  IonToast,
-  IonAlert,
-} from '@ionic/react';
+import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonIcon, IonItem, IonLabel, IonSpinner, IonToast, IonAlert } from '@ionic/react';
 import { cloudUploadOutline, cloudDownloadOutline, logOutOutline } from 'ionicons/icons';
 import { User } from 'firebase/auth';
 import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
-import { firebaseAuth, } from '../firebase';
+import { firebaseAuth } from '../firebase';
 import { firestoreSyncService } from '../services/firestore/FirestoreSyncService';
 import { EmptyCloudError, restoreFromCloud } from '../services/firestore/restoreFromCloud';
 import { useFetchMaintenances } from '../hooks/useFetchMaintenance';
@@ -105,9 +93,7 @@ const CloudSyncItem = () => {
         <IonCardContent>
           {!user ? (
             <>
-              <p className="ion-padding-bottom">
-                Accedi con Google per sincronizzare i dati tra i tuoi dispositivi.
-              </p>
+              <p className="ion-padding-bottom">Accedi con Google per sincronizzare i dati tra i tuoi dispositivi.</p>
               <IonButton expand="block" onClick={handleSignIn} disabled={loading}>
                 {loading ? <IonSpinner name="crescent" /> : 'Accedi con Google'}
               </IonButton>
@@ -127,8 +113,13 @@ const CloudSyncItem = () => {
               </IonItem>
 
               <IonButton expand="block" onClick={handleUpload} disabled={loading} className="ion-margin-bottom">
-                {loading ? <IonSpinner name="crescent" /> : (
-                  <><IonIcon icon={cloudUploadOutline} slot="start" />Carica sul cloud</>
+                {loading ? (
+                  <IonSpinner name="crescent" />
+                ) : (
+                  <>
+                    <IonIcon icon={cloudUploadOutline} slot="start" />
+                    Carica sul cloud
+                  </>
                 )}
               </IonButton>
 
@@ -164,13 +155,7 @@ const CloudSyncItem = () => {
         onDidDismiss={() => setShowDownloadAlert(false)}
       />
 
-      <IonToast
-        isOpen={toast !== null}
-        onDidDismiss={() => setToast(null)}
-        message={toast?.message}
-        duration={3500}
-        color={toast?.color}
-      />
+      <IonToast isOpen={toast !== null} onDidDismiss={() => setToast(null)} message={toast?.message} duration={3500} color={toast?.color} />
     </>
   );
 };

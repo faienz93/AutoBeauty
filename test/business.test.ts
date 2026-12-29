@@ -106,15 +106,21 @@ describe('business.ts', () => {
 
     describe('Gomme (Tyres)', () => {
       it('should return true when km difference is exactly at TyreLimit (10000)', () => {
-        expect(isMaintenanceNeededFor('Gomme', 10000, '01 Gen 2024')).toBe(true);
+        expect(isMaintenanceNeededFor('Gomme', 10000, '01 Gen 2024')).toBe(
+          true
+        );
       });
 
       it('should return true when km difference exceeds TyreLimit', () => {
-        expect(isMaintenanceNeededFor('Gomme', 12000, '01 Gen 2024')).toBe(true);
+        expect(isMaintenanceNeededFor('Gomme', 12000, '01 Gen 2024')).toBe(
+          true
+        );
       });
 
       it('should return false when km difference is below TyreLimit', () => {
-        expect(isMaintenanceNeededFor('Gomme', 9999, '01 Gen 2024')).toBe(false);
+        expect(isMaintenanceNeededFor('Gomme', 9999, '01 Gen 2024')).toBe(
+          false
+        );
       });
 
       it('should return false when km difference is 0', () => {
