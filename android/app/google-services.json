@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "666670774455",
+    "project_id": "car-maintenance-8b699",
+    "storage_bucket": "car-maintenance-8b699.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:666670774455:android:059be2e19a087a969e3532",
+        "android_client_info": {
+          "package_name": "auto.beauty.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "666670774455-8bhlnj1446gh8mpm8b89vk4e8d7aoc2o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "auto.beauty.app",
+            "certificate_hash": "723c153f458fd9b3f75a6f030dc65955bd979182"
+          }
+        },
+        {
+          "client_id": "666670774455-jt0oj893nunmp5s7340ifseg9thgcjfk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9TOAaSwSHYopp7KuKzISTBk8wAXsJAQU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "666670774455-jt0oj893nunmp5s7340ifseg9thgcjfk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

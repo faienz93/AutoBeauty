@@ -8,32 +8,20 @@ import { FormMaintenance } from '../components/FormMaintenance';
 
 const NewMaintenance = () => {
   const db = useMaintenanceDb();
-  const [toastOpen, setToastOpen] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [toast, setToast] = useState<{ message: string; color: 'success' | 'danger' } | null>(null);
 
-  const handleAddMaintenance = async (maintenance: Maintenance) => {
+  const handleSubmit = async (maintenance: Maintenance) => {
     try {
       await db.put(maintenance);
+      setToast({ message: 'Manutenzione aggiunta con successo!', color: 'success' });
     } catch (error) {
       console.error('Error adding maintenance:', error);
-    }
-  };
-
-  const handleSubmit = async (formData: Maintenance) => {
-    try {
-      handleAddMaintenance(formData).then(() => {
-        setIsSuccess((prevValue) => !prevValue);
-      });
-    } catch (error) {
-      setIsSuccess(false);
-      console.error('Errore nel salvataggio:', error);
-    } finally {
-      setToastOpen(true);
+      setToast({ message: "Errore durante l'aggiunta della manutenzione", color: 'danger' });
     }
   };
 
   useIonViewWillLeave(() => {
-    setIsSuccess(false);
+    setToast(null);
   });
 
   return (
@@ -41,21 +29,7 @@ const NewMaintenance = () => {
       <Header title="Aggiungi Manutenzione" />
 
       <FormMaintenance onChangeFormSumbission={handleSubmit}>
-        <IonToast
-          isOpen={toastOpen && isSuccess}
-          onDidDismiss={() => setToastOpen(false)}
-          color="success"
-          message="Manutenzione aggiunta con successo!"
-          duration={1000}
-        />
-
-        <IonToast
-          isOpen={toastOpen && !isSuccess}
-          onDidDismiss={() => setToastOpen(false)}
-          color="danger"
-          message="Errore durante l'aggiunta della manutenzione"
-          duration={1000}
-        />
+        <IonToast isOpen={toast !== null} onDidDismiss={() => setToast(null)} message={toast?.message} duration={3000} color={toast?.color} />
       </FormMaintenance>
     </IonPage>
   );
