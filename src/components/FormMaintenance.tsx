@@ -13,32 +13,31 @@ import {
   IonIcon,
 } from '@ionic/react';
 import DataPickerPopup from '../components/DataPickerPopup';
-import { Maintenance, MaintenanceType, maintenanceTypes } from '../types/MaintenanceType';
-import { getDateToString, getStringToDate } from '../utils/dateUtils';
+import { Maintenance, maintenanceTypes } from '../types/MaintenanceType';
+import { getDateToString } from '../utils/dateUtils';
+import { toResolver } from '../utils/formResolver';
+import { MaintenanceData, MaintenanceInput, kmHelperText, numberToInput, parseItalianNumber, parseMaintenance } from '../utils/maintenanceRecord';
 import { getUUIDKey } from '../utils/business';
 import { useForm, Controller, SubmitHandler } from 'react-hook-form';
 import { ErrorMessage } from '@hookform/error-message';
 import { add, pencilOutline } from 'ionicons/icons';
 
-const getInitialState = (editData?: Maintenance) => {
-  return {
-    _id: editData?._id ?? getUUIDKey(),
-    _rev: editData?._rev ?? undefined,
-    data: editData?.data ?? getDateToString(),
-    km: editData?.km ?? 0,
-    tipo: (editData?.tipo as MaintenanceType) ?? 'Tagliando',
-    costo: editData?.costo ?? 0,
-    note: editData?.note ?? '',
-  };
-};
+// A new cost starts empty, so nobody saves 0 (free or unknown) by accident.
+const getInitialState = (editData?: Maintenance): MaintenanceInput => ({
+  data: editData?.data ?? getDateToString(),
+  km: numberToInput(editData?.km ?? 0),
+  costo: editData ? numberToInput(editData.costo) : '',
+  tipo: editData?.tipo ?? 'Tagliando',
+  note: editData?.note ?? '',
+});
 
-interface IFormInputs {
-  data: string;
-  km: number;
-  costo: number;
-  type: MaintenanceType;
-  note: string;
-}
+const resolver = toResolver(parseMaintenance);
+
+const costHelperText = (text: string) => {
+  const cost = parseItalianNumber(text);
+  if (cost === undefined) return undefined;
+  return `€ ${cost.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true })}`;
+};
 
 interface FormMaintenanceProps {
   editData?: Maintenance;
@@ -49,58 +48,23 @@ interface FormMaintenanceProps {
 // REF: https://dev.to/ionic/using-react-hook-form-with-ionic-react-components-update-1463
 // REF: https://react-hook-form.com/get-started#IntegratingControlledInputs
 export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: FormMaintenanceProps) => {
-  const initialData = getInitialState(editData);
-
   const {
     handleSubmit,
     control,
     formState: { errors },
     reset,
-  } = useForm<IFormInputs>({
-    defaultValues: {
-      km: initialData.km,
-      costo: initialData.costo,
-      data: initialData.data,
-      type: initialData.tipo,
-      note: initialData.note,
-    },
-  });
+  } = useForm<MaintenanceInput, unknown, MaintenanceData>({ defaultValues: getInitialState(editData), resolver });
 
   useIonViewWillEnter(() => {
-    const newData = getInitialState(editData);
-    reset({
-      km: newData.km,
-      costo: newData.costo,
-      data: newData.data,
-      type: newData.tipo,
-      note: newData.note,
-    });
+    reset(getInitialState(editData));
   }, [editData, reset]);
 
   useIonViewWillLeave(() => {
-    reset({
-      km: 0,
-      costo: 0,
-      data: getDateToString(),
-      type: 'Tagliando',
-      note: '',
-    });
+    reset(getInitialState());
   });
 
-  const onSubmitForm: SubmitHandler<IFormInputs> = (formData) => {
-    const { _id, _rev } = getInitialState(editData);
-
-    const mnt: Maintenance = {
-      _id: _id,
-      _rev: _rev,
-      data: getDateToString(getStringToDate(formData.data)),
-      km: Number(formData.km) || 0,
-      tipo: formData.type as MaintenanceType,
-      costo: Number(formData.costo) || 0,
-      note: formData.note || '',
-    };
-
-    onChangeFormSumbission(mnt);
+  const onSubmitForm: SubmitHandler<MaintenanceData> = (data) => {
+    onChangeFormSumbission({ _id: editData?._id ?? getUUIDKey(), _rev: editData?._rev, ...data });
   };
 
   return (
@@ -116,22 +80,10 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
                   title="Scegli data"
                   currentDate={field.value}
                   onChange={(date: Date) => field.onChange(getDateToString(date))}
-                  // onChange={(date: Date) => console.log(date)}
                 />
               )}
               control={control}
               name="data"
-              rules={{
-                required: 'La data è obbligatoria',
-                validate: {
-                  notFuture: (value) => {
-                    const today = new Date();
-                    today.setHours(23, 59, 59, 999);
-                    console.log(today);
-                    return getStringToDate(value) < today || 'La data non può essere nel futuro';
-                  },
-                },
-              }}
             />
           </IonItem>
           <ErrorMessage errors={errors} name="data" as={<IonNote color="danger" style={{ padding: '0 16px', fontSize: '0.8em' }} />} />
@@ -143,34 +95,17 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
                 <IonInput
                   labelPlacement="floating"
                   label="KM"
-                  type="number"
+                  type="text"
+                  inputmode="decimal"
                   name="km"
                   value={field.value}
-                  onIonChange={(e) => {
-                    const value = parseFloat(e.detail.value!) || 0;
-                    field.onChange(value);
-                  }}
-                  helperText={field.value > 0 ? `${field.value.toLocaleString('it-IT')} km` : undefined}
+                  onIonInput={(e) => field.onChange(e.detail.value ?? '')}
+                  helperText={kmHelperText(field.value)}
                   className={errors.km ? 'ion-invalid ion-touched' : ''}
                 />
               )}
               control={control}
               name="km"
-              rules={{
-                required: 'Il campo KM è obbligatorio',
-                min: {
-                  value: 1,
-                  message: 'I KM devono essere maggiori di 0',
-                },
-                max: {
-                  value: 999999,
-                  message: 'I KM non possono superare 999.999',
-                },
-                validate: {
-                  positive: (value) => value > 0 || 'I KM devono essere maggiori di 0',
-                  // integer: (value) => Number.isInteger(value) || 'I KM devono essere un numero intero',
-                },
-              }}
             />
           </IonItem>
           <ErrorMessage errors={errors} name="km" as={<IonNote color="danger" style={{ padding: '0 16px', fontSize: '0.8em' }} />} />
@@ -186,36 +121,14 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
                   inputmode="decimal"
                   name="costo"
                   value={field.value}
-                  onIonChange={(e) => {
-                    const value = parseFloat(e.detail.value!) || 0;
-                    field.onChange(value);
-                  }}
-                  onIonBlur={() => {
-                    field.onBlur();
-                    if (field.value > 1000) {
-                      field.onChange(field.value.toLocaleString('it-IT'));
-                    }
-                  }}
-                  helperText={field.value > 0 ? `€ ${field.value.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : undefined}
+                  onIonInput={(e) => field.onChange(e.detail.value ?? '')}
+                  onIonBlur={field.onBlur}
+                  helperText={costHelperText(field.value)}
                   className={errors.costo ? 'ion-invalid ion-touched' : ''}
                 />
               )}
               control={control}
               name="costo"
-              rules={{
-                required: 'Il campo Costo è obbligatorio',
-                min: {
-                  value: 0.01,
-                  message: 'Il costo deve essere maggiore di 0',
-                },
-                max: {
-                  value: 999999,
-                  message: 'Il costo non può superare €999.999',
-                },
-                validate: {
-                  positive: (value) => value > 0 || 'Il costo deve essere maggiore di 0',
-                },
-              }}
             />
           </IonItem>
           <ErrorMessage errors={errors} name="costo" as={<IonNote color="danger" style={{ padding: '0 16px', fontSize: '0.8em' }} />} />
@@ -230,11 +143,11 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
                   aria-label="Tipo Manutenzione"
                   interface="action-sheet"
                   placeholder="Seleziona tipo di manutenzione"
-                  name="type"
+                  name="tipo"
                   value={field.value}
                   onIonChange={(e) => field.onChange(e.detail.value)}
                   onIonBlur={field.onBlur}
-                  className={errors.type ? 'ion-invalid ion-touched' : ''}>
+                  className={errors.tipo ? 'ion-invalid ion-touched' : ''}>
                   {maintenanceTypes.map((type) => (
                     <IonSelectOption key={type} value={type}>
                       {type}
@@ -243,16 +156,10 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
                 </IonSelect>
               )}
               control={control}
-              name="type"
-              rules={{
-                required: 'Seleziona un tipo di manutenzione',
-                validate: {
-                  validType: (value) => maintenanceTypes.includes(value) || 'Tipo di manutenzione non valido',
-                },
-              }}
+              name="tipo"
             />
           </IonItem>
-          <ErrorMessage errors={errors} name="type" as={<IonNote color="danger" style={{ padding: '0 16px', fontSize: '0.8em' }} />} />
+          <ErrorMessage errors={errors} name="tipo" as={<IonNote color="danger" style={{ padding: '0 16px', fontSize: '0.8em' }} />} />
         </IonList>
 
         <IonNote color="medium" class="ion-margin-horizontal">
@@ -281,19 +188,6 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
               )}
               control={control}
               name="note"
-              rules={{
-                maxLength: {
-                  value: 100,
-                  message: 'Le note non possono superare i 100 caratteri',
-                },
-                // validate: {
-                //   noSpecialChars: (value) => {
-                //     if (!value) return true;
-                //     const regex = /^[a-zA-Z0-9\s.,!?àáèéìíòóùúÀÁÈÉÌÍÒÓÙÚ\-()]*$/;
-                //     return regex.test(value) || 'Le note contengono caratteri non validi';
-                //   }
-                // }
-              }}
             />
           </IonItem>
           <ErrorMessage errors={errors} name="note" as={<IonNote color="danger" style={{ padding: '0 16px', fontSize: '0.8em' }} />} />

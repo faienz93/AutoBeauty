@@ -1,9 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect } from 'vitest';
 import {
   getDateToString,
   getStringToDate,
-  parseItalianNumber,
   calculateDaysSinceLastMaintenance
 } from '../src/utils/dateUtils';
 
@@ -53,26 +51,6 @@ describe('getStringToDate', () => {
     expect(() => getStringToDate('10 xyz 2025')).toThrow(
       'Formato data non valido'
     );
-  });
-});
-
-describe('parseItalianNumber', () => {
-  it('should parse string with comma as decimal separator', () => {
-    expect(parseItalianNumber('78,30')).toBeCloseTo(78.3);
-  });
-
-  it('should parse string with dot as decimal separator', () => {
-    expect(parseItalianNumber('78.30')).toBeCloseTo(78.3);
-  });
-
-  it('should parse number input as is', () => {
-    expect(parseItalianNumber(42)).toBe(42);
-  });
-
-  it('should return 0 for invalid input', () => {
-    expect(parseItalianNumber('abc')).toBe(0);
-    expect(parseItalianNumber('')).toBe(0);
-    expect(parseItalianNumber(undefined as any)).toBe(0);
   });
 });
 
