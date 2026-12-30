@@ -26,6 +26,11 @@ interface InfoPageProps {
 }
 
 const InfoPage: React.FC<InfoPageProps> = ({ showDonations = SHOW_DONATIONS_DEFAULT }) => {
+  const privacySummary =
+    import.meta.env.VITE_ENABLE_CLOUD_SYNC === 'true'
+      ? 'I tuoi dati restano sul telefono. Solo se salvi un backup, una copia va nel tuo Google Drive. Noi non riceviamo nessun dato.'
+      : 'I tuoi dati restano sul telefono: AutoBeauty non raccoglie e non condivide dati personali.';
+
   const openDonationLink = (platform: 'buymeacoffee' | 'paypal') => {
     const links = {
       buymeacoffee: 'https://www.buymeacoffee.com/faienz93',
@@ -143,7 +148,7 @@ const InfoPage: React.FC<InfoPageProps> = ({ showDonations = SHOW_DONATIONS_DEFA
             <IonCardTitle>Privacy</IonCardTitle>
           </IonCardHeader>
           <IonCardContent>
-            <p className="ion-padding-bottom">I tuoi dati restano sul telefono: AutoBeauty non raccoglie e non condivide dati personali.</p>
+            <p className="ion-padding-bottom">{privacySummary}</p>
 
             <IonButton expand="block" fill="outline" onClick={() => window.open(PRIVACY_POLICY_URL, '_blank')}>
               <IonIcon icon={shieldCheckmark} slot="start" />

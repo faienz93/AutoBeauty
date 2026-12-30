@@ -9,7 +9,7 @@ La CI ([ci.yml](../../.github/workflows/ci.yml)) esegue formattazione, lint, bui
 3. Dopo il merge, crea il tag uguale a `versionName`:
 
    ```bash
-   git tag 1.4.2 && git push origin 1.4.2
+   git tag 1.5 && git push origin 1.5
    ```
 
 Il passaggio dal test interno al test chiuso si fa a mano nella Play Console, dopo la prova sul telefono.
@@ -43,7 +43,7 @@ keyPassword=...
 ### AAB firmato
 
 ```bash
-npm run build
+VITE_ENABLE_CLOUD_SYNC=true npm run build
 npx cap sync android
 cd android && ./gradlew bundleRelease
 # -> android/app/build/outputs/bundle/release/app-release.aab
@@ -53,21 +53,25 @@ Prima di ogni caricamento, incrementa `versionCode` in `android/app/build.gradle
 
 ## Backup su Google Drive (dalla 1.5)
 
-Le build normali non mostrano il backup su cloud. Per attivarlo:
+La build di rilascio della CI attiva il backup su cloud. Le altre build non lo mostrano. Per attivarlo a mano:
 
 ```bash
 VITE_ENABLE_CLOUD_SYNC=true npm run build
 npx cap sync android
 ```
 
-Prima di pubblicare una build con il cloud: aggiorna privacy policy e Sicurezza dei dati, e registra su Google Cloud le impronte SHA della chiave di caricamento e di Play App Signing.
+Prima di pubblicare la prima build con il cloud:
+
+1. Pubblica `privacy-policy.md` sul sito. Aggiorna la scheda e Sicurezza dei dati nella Play Console con i testi di `listing.md`.
+2. In Google Cloud, crea un client OAuth Android per `auto.beauty.app` con l'impronta SHA-1 di Play App Signing (Play Console, **Integrità dell'app**), e uno con quella della chiave di caricamento. Senza il primo, l'accesso a Google non funziona nell'app installata da Play.
+3. Nella schermata di consenso lascia solo il permesso `drive.file`.
 
 ## Variante senza link per le donazioni
 
 Se la revisione di Play rifiuta i link a Buy Me a Coffee e PayPal:
 
 ```bash
-VITE_SHOW_DONATIONS=false npm run build
+VITE_ENABLE_CLOUD_SYNC=true VITE_SHOW_DONATIONS=false npm run build
 npx cap sync android
 cd android && ./gradlew bundleRelease
 ```
