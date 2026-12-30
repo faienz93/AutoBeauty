@@ -58,7 +58,8 @@
 - **Tagliando regolare**: Tieni traccia delle manutenzioni periodiche
 - **Cambio gomme**: Registra sostituzioni e rotazioni pneumatici
 - **Revisioni**: Monitora le scadenze delle revisioni obbligatorie
-- **Note dettagliate**: Aggiungi note e costi per ogni manutenzione
+- **Commenti e costi**: Aggiungi un commento e il costo a ogni manutenzione
+- **Note libere**: Scrivi quello che vuoi ricordare della tua auto, senza tipo, km o costo
 - **Chilometraggio**: Traccia il chilometraggio per ogni servizio
 
 ### Gestione Dati
@@ -181,7 +182,8 @@ Questo progetto è rilasciato sotto licenza **MIT** - vedi il file [LICENSE](LIC
 - **Regular service**: Track periodic maintenance schedules
 - **Tire changes**: Record tire replacements and rotations
 - **Vehicle inspections**: Monitor mandatory inspection deadlines
-- **Detailed notes**: Add notes and costs for each maintenance
+- **Comments and costs**: Add a comment and the cost to each maintenance
+- **Free notes**: Write what you want to remember about your car, without a type, km or cost
 - **Mileage tracking**: Track mileage for every service
 
 ### Data Management

@@ -26,9 +26,17 @@ See [PRODUCT.md](PRODUCT.md) for what belongs in the app, including the language
 ## Status cards on Home
 
 - One card per maintenance type, built from its most recent maintenance.
-- A card shows type, date, km, note and status, in that order. Tapping it opens the edit form.
+- A card shows type, date, km, Comment and status, in that order. Tapping it opens the edit form.
 - Status has two values: "Da fare" (`urgent`) and "Tutto sotto controllo" (`up-to-date`).
 - Each status shows a side bar, an icon and a text together. Do not add a third status without a change to the alert logic.
+
+## Notes
+
+- A Note looks like a sheet of paper in Lista and on Home: a pale tint of `colors.warning`, a folded corner and a shadow, all from `src/ui/notePaper.ts`.
+  Maintenance cards never use this look.
+- On Home, one card titled "Ultima nota" stands above the status cards.
+- In Lista, Notes and Maintenances share one list, newest date first, with the filters Tutto, Manutenzioni and Note. A tap on a Note shows its full text in place.
+- The text of a Note is shown as text, with its line breaks, never as HTML.
 
 ## Forms
 
@@ -49,7 +57,6 @@ Do not copy these. Fix them when you touch the file.
 
 - `src/ui/CardMaitenanceDetail.css` hard-codes its own greens, reds and orange instead of using `colors`.
 - `src/ui/Loader.css` hard-codes the teal of `colors.gradient3`.
-- The empty Lista uses the old gradient (`colors.gradientStart`, `colors.gradientEnd`) instead of `Jumbotron`.
 
 ## Open decisions
 
