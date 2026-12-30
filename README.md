@@ -109,6 +109,8 @@
 
 2. **Usa questi valori così come sono**: danno il nome ai database dell'app. Con altri valori l'app apre un database vuoto.
 
+3. **Facoltativo**: `VITE_ENABLE_CLOUD_SYNC=true` mostra il backup nel Google Drive dell'utente. Senza, resta nascosto.
+
 ## 🎯 Utilizzo
 
 **Avvia il server di sviluppo:**
@@ -229,6 +231,8 @@ Questo progetto è rilasciato sotto licenza **MIT** - vedi il file [LICENSE](LIC
    ```
 
 2. **Use these values as they are**: they name the app's databases. With other values the app opens an empty database.
+
+3. **Optional**: `VITE_ENABLE_CLOUD_SYNC=true` shows the backup to the user's own Google Drive. Without it, the backup stays hidden.
 
 ## 🎯 Usage
 

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   CloudData,
   EmptyCloudError,
+  RollbackError,
   restoreFromCloud
-} from '../src/services/firestore/restoreFromCloud';
+} from '../src/services/cloudBackup/restoreFromCloud';
 
 class FakeDb {
   deletions = 0;
@@ -97,4 +98,13 @@ describe('restoreFromCloud', () => {
       expect(kmDb.docs).toMatchObject([{ _id: 'manual-km', km: 100 }]);
     }
   );
+
+  it('says when the local data could not be put back', async () => {
+    const maintenanceDb = new FakeDb(local.maintenances, 2);
+    const kmDb = new FakeDb([local.km!]);
+    await expect(
+      restoreFromCloud(cloud, local, maintenanceDb, kmDb)
+    ).rejects.toBeInstanceOf(RollbackError);
+    expect(kmDb.docs).toMatchObject([{ _id: 'manual-km', km: 100 }]);
+  });
 });

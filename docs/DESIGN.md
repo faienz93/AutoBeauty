@@ -41,7 +41,7 @@ See [PRODUCT.md](PRODUCT.md) for what belongs in the app, including the language
 - One `IonCard` per task: title, a short text, then block buttons with an icon in the `start` slot.
 - A destructive button uses `color="danger"`. When to ask for confirmation is set in [SECURITY.md](SECURITY.md#what-must-hold).
 - The result appears in an `IonToast`, `success` or `danger`.
-  Exception: CSV import errors appear in an `IonAlert`, one per line, because the user needs time to read which rows to fix.
+  Exception: wrong rows of a CSV and wrong records of a backup appear in an `IonAlert`, one per line, because the user needs time to read what to fix.
 
 ## Known gaps
 

@@ -1,21 +1,30 @@
 import { lazy, Suspense } from 'react';
 
-// Cloud sync is opt-in: only VITE_ENABLE_CLOUD_SYNC=true builds load (and initialise) Firebase.
-// If Firebase cannot start, e.g. because its keys are missing, only this section disappears.
-const CloudSyncItem =
+// The cloud backup is opt-in: only VITE_ENABLE_CLOUD_SYNC=true builds include it.
+const loadCloudBackup = async () => {
+  const [{ default: CloudBackupItem }, { getDriveAccess }] = await Promise.all([
+    import('./CloudBackupItem'),
+    import('../services/cloudBackup/platformDriveAccess'),
+  ]);
+  const access = getDriveAccess();
+  return { default: () => access && <CloudBackupItem access={access} /> };
+};
+
+// If it cannot load, only this section disappears.
+const CloudBackup =
   import.meta.env.VITE_ENABLE_CLOUD_SYNC === 'true'
     ? lazy(() =>
-        import('./CloudSyncItem').catch((error) => {
-          console.error('Cloud sync unavailable:', error);
-          return { default: () => <></> };
+        loadCloudBackup().catch((error) => {
+          console.error('Cloud backup unavailable:', error);
+          return { default: () => null };
         }),
       )
     : null;
 
 const CloudSyncSection = () =>
-  CloudSyncItem && (
+  CloudBackup && (
     <Suspense fallback={null}>
-      <CloudSyncItem />
+      <CloudBackup />
     </Suspense>
   );
 
