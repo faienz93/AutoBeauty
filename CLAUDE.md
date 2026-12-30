@@ -11,6 +11,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Whenever working with any third-party library or something similar, you MUST look up the official documentation to ensure that you're working with up-to-date information. Use the DocsExplorer subagent for efficient documentation lookup.
 If necessary check other similar Project to [DeepWiki](https://deepwiki.com/)
 
+## Contribution rules
+
+- Cut work branches from `master` and bring them back through a pull request.
+- Never create or push a version tag (such as `1.4`) unless asked: it sends a build to Play internal testing.
+- Write code comments and tests in English. Text the user reads in the app stays in Italian.
+- Start commit subjects with a type: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `style:`, `ci:` or `chore:`.
+
 ## Project principles
 
 Read `docs/PRODUCT.md` before proposing or adding a feature, `docs/DESIGN.md` before changing anything visible, and `docs/SECURITY.md` before touching stored data, CSV import/export, the cloud backup, login or network calls.
