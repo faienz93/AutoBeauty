@@ -26,7 +26,7 @@ const DataPickerPopup: React.FC<DataPickerPopouProps> = ({ name, title, currentD
   return (
     <>
       <IonInput name={name} label={title} value={currentDate} id="click-trigger" className="ion-text-end"></IonInput>
-      <IonPopover trigger="click-trigger" side="top" alignment="center" triggerAction="click">
+      <IonPopover trigger="click-trigger" side="bottom" alignment="center" triggerAction="click">
         <IonContent class="ion-padding">
           {/* <IonDatetime presentation="date" onIonChange={(e) => onChange('data', e.detail.value)}></IonDatetime> */}
           <IonDatetime presentation="date" onIonChange={(e) => handleDateChange(e.detail.value)}></IonDatetime>
