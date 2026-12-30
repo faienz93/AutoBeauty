@@ -18,7 +18,7 @@ Home then shows one card each for the latest Tagliando, Gomme and Revisione. Gom
 - **Alerts come from two inputs.** They use the maintenance history and the current km, which is the higher of the manual km and the highest recorded km.
   The thresholds live only in `src/utils/business.ts`. Rules out: a second copy of the threshold logic in a component.
 - **Everything works offline and without an account.** Rules out: any screen or alert that waits for the network or a login.
-- **The cloud is an optional manual backup.** The user uploads a copy and restores it on a new phone.
+- **The cloud is an optional manual backup.** The user saves a copy in their own Google Drive and restores it on a new phone.
   Rules out: automatic sync, merging devices, and text that promises "sincronizzazione".
 - **The user can take the history away.** CSV import and export stay available, free, and independent of the cloud backup.
 - **Italian until i18n lands.** New UI text is Italian only. Other languages arrive in one dedicated change.
@@ -28,7 +28,7 @@ Home then shows one card each for the latest Tagliando, Gomme and Revisione. Gom
 
 Open to the approved roadmap:
 
-- Cloud backup (planned for 1.5). The code exists behind `VITE_ENABLE_CLOUD_SYNC` and is off by default.
+- Cloud backup in the user's own Google Drive (planned for 1.5), on Android and in the browser. It exists behind `VITE_ENABLE_CLOUD_SYNC` and is off by default.
 - More than one car for the same private owner. Today the app tracks a single car.
 - More languages, as described above.
 - Opt-in crash reports, under the conditions in [SECURITY.md](SECURITY.md#what-must-hold).

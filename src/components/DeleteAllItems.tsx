@@ -4,6 +4,8 @@ import { AlertConfirmation } from './AlertConfirmation';
 import { useKilometersDb, useMaintenanceDb } from '../hooks/useDbContext';
 import { trashOutline } from 'ionicons/icons';
 
+const cloudBackupNotice = import.meta.env.VITE_ENABLE_CLOUD_SYNC === 'true' ? ' Se hai salvato un backup su cloud, resta nel tuo Google Drive.' : '';
+
 const DeleteAllItem = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -42,7 +44,7 @@ const DeleteAllItem = () => {
       </IonCard>
 
       <AlertConfirmation
-        msg="Sei sicuro di voler cancellare tutto? Questa azione non può essere annullata."
+        msg={`Sei sicuro di voler cancellare tutti i dati del telefono? Questa azione non può essere annullata.${cloudBackupNotice}`}
         trigger="delete-allitem"
         isOpen={confirmDelete}
         onClose={() => setConfirmDelete(false)}

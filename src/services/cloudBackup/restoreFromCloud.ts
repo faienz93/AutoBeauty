@@ -13,6 +13,9 @@ export interface CloudData {
 
 export class EmptyCloudError extends Error {}
 
+/** The restore failed and the local data could not be put back. */
+export class RollbackError extends Error {}
+
 // A recreated PouchDB rejects documents that still carry their old revision.
 const withoutRev = <T extends { _rev?: string }>(doc: T) => {
   const { _rev, ...data } = doc;
@@ -43,8 +46,9 @@ export const restoreFromCloud = async (cloud: CloudData, local: CloudData, maint
     await replaceAll(maintenanceDb, cloud.maintenances);
     if (cloud.km) await replaceAll(kmDb, [cloud.km]);
   } catch (error) {
-    await replaceAll(maintenanceDb, local.maintenances);
-    if (local.km) await replaceAll(kmDb, [local.km]);
+    // Each database is put back even when the other one fails.
+    const rollbacks = await Promise.allSettled([replaceAll(maintenanceDb, local.maintenances), local.km && replaceAll(kmDb, [local.km])]);
+    if (rollbacks.some(({ status }) => status === 'rejected')) throw new RollbackError('The local data could not be put back');
     throw error;
   }
 };
