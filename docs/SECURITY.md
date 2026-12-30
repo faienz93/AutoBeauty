@@ -23,13 +23,14 @@ The first priority is not losing the user's history. The second is that data lea
 
 ## What must hold
 
-1. **No deletion or overwrite without confirmation.** This covers `remove`, `deleteDatabase`, and replacing the cloud copy.
+1. **No deletion or overwrite without confirmation.** This covers `remove`, `deleteDatabase`, replacing the cloud copy, and a CSV import that would change the manual km.
    Use `AlertConfirmation` or an `IonAlert` that names what is lost. Never call them directly from `onClick`.
 2. **A restore cannot lose local data.** Replace local data only through `restoreFromCloud`, which refuses an empty cloud and rolls back on failure.
    Never call `deleteDatabase` and then write the new data by hand.
 3. **Check every bulk write.** `bulkDocs` returns failures in its result instead of throwing. Look for `'error' in result`, not just a truthy result.
-4. **CSV rows follow the form's rules.** Both use `parseMaintenance` in `src/utils/maintenanceRecord.ts`. Valid type, real date not in the future, km 1 to 999,999, cost 0 to 999,999 (0 means free or unknown), note up to 100 characters.
+4. **CSV rows follow the form's rules.** Both use `parseMaintenance` and `parseManualKm` in `src/utils/maintenanceRecord.ts`. Valid type, real date not in the future, km 1 to 999,999, cost 0 to 999,999 (0 means free or unknown), note up to 100 characters.
    If one row fails, import nothing and name the row. Never cast parsed rows with `as Maintenance[]` and save them.
+   A CSV holds at most one manual km, in a row with type `KM manuale`.
 5. **Firebase stays behind the flag.** Only `CloudSyncSection` loads it, with a lazy import. No static import of `src/firebase.ts` from other screens.
 6. **Data is sent only after a user action.** No upload at startup, on save, or in the background.
 7. **Firestore rules protect the cloud copy.** Each user can read and write only `users/{uid}` with their own `uid`. Never rely on client code for this.

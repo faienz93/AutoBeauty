@@ -20,7 +20,7 @@ Home then shows one card each for the latest Tagliando, Gomme and Revisione. Gom
 - **Everything works offline and without an account.** Rules out: any screen or alert that waits for the network or a login.
 - **The cloud is an optional manual backup.** The user uploads a copy and restores it on a new phone.
   Rules out: automatic sync, merging devices, and text that promises "sincronizzazione".
-- **The user can take the history away.** CSV import and export stay available, free, and independent of the cloud backup.
+- **The user can take the data away.** CSV import and export carry the maintenance history and the manual km. They stay available, free, and independent of the cloud backup.
 - **Italian until i18n lands.** New UI text is Italian only. Other languages arrive in one dedicated change.
   That change must also stop storing dates as Italian text (`"10 mag 2025"`). Rules out: single translated strings or screens.
 
@@ -48,4 +48,3 @@ A pull request that adds an unapproved feature is declined until its issue is ap
 
 - TODO: decide whether users can change the alert thresholds. Today they are fixed.
 - TODO: decide whether maintenance types beyond Tagliando, Gomme and Revisione are in scope.
-- TODO: decide whether the CSV export must include the manual km. Today it holds only the maintenance history.

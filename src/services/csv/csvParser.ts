@@ -1,5 +1,8 @@
 import Papa from 'papaparse';
 
+/** The `tipo` of the CSV row that holds the Manual km instead of a Maintenance. */
+export const MANUAL_KM_ROW_TYPE = 'KM manuale';
+
 export class CsvService<T> {
   exportCsvWithBlob(data: T[], header: string[]): Blob {
     try {

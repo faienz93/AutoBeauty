@@ -1,9 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { IonAlert, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonIcon, IonItem, IonLabel, IonToast } from '@ionic/react';
 import { addOutline, cloudUpload, informationCircle } from 'ionicons/icons';
-import { CsvImportError, importMaintenances } from '../services/csv/importMaintenances';
+import { CsvContent, CsvImportError, importMaintenances, readMaintenances } from '../services/csv/importMaintenances';
+import { readManualKm } from '../services/database/manualKm';
 import { Maintenance } from '../types/MaintenanceType';
-import { useMaintenanceDb } from '../hooks/useDbContext';
+import { useKilometersDb, useMaintenanceDb } from '../hooks/useDbContext';
+import { ManualKmData } from '../utils/maintenanceRecord';
 import { exportOnFileSystem } from '../utils/csvUtils';
 import './ImportItem.css';
 
@@ -24,14 +26,19 @@ const data: Maintenance[] = [
   },
 ];
 
+const describeKm = ({ km, data }: ManualKmData) => `${km.toLocaleString('it-IT', { useGrouping: true })} km del ${data}`;
+
 const ImportItem = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const db = useMaintenanceDb();
+  const kmDb = useKilometersDb();
 
   const [file, setFile] = useState<File | null>(null);
   const [toast, setToast] = useState<{ message: string; color: 'success' | 'danger' | 'warning' } | null>(null);
   const [label, setLabel] = useState('Nessun File scelto');
   const [importError, setImportError] = useState<string | null>(null);
+  // A checked file whose Manual km differs from the one on the phone: the user chooses which one to keep.
+  const [kmChoice, setKmChoice] = useState<{ content: CsvContent; message: string } | null>(null);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
@@ -49,15 +56,42 @@ const ImportItem = () => {
     }
   };
 
+  const showImportError = (error: unknown) => {
+    console.error(error);
+    setImportError(error instanceof CsvImportError ? error.message : "Errore durante l'operazione.");
+  };
+
+  const saveContent = async (content: CsvContent) => {
+    try {
+      await importMaintenances(content, db, kmDb);
+      setToast({ message: 'File salvato con successo!', color: 'success' });
+    } catch (error) {
+      showImportError(error);
+    }
+  };
+
+  const keepPhoneKm = () => {
+    // Without Maintenances nothing is left to save.
+    if (kmChoice && kmChoice.content.maintenances.length > 0) void saveContent({ ...kmChoice.content, manualKm: null });
+  };
+
   const handleUpload = async () => {
     if (!file) return;
 
     try {
-      await importMaintenances(await file.text(), db);
-      setToast({ message: 'File salvato con successo!', color: 'success' });
+      const content = readMaintenances(await file.text());
+      const { manualKm } = content;
+      const current = manualKm && (await readManualKm(kmDb));
+      if (manualKm && current?.km && (current.km !== manualKm.km || current.data !== manualKm.data)) {
+        setKmChoice({
+          content,
+          message: `Sul telefono: ${describeKm(current)}.\nNel file: ${describeKm(manualKm)}.${content.maintenances.length > 0 ? '\nLe manutenzioni vengono aggiunte in ogni caso.' : ''}`,
+        });
+      } else {
+        await saveContent(content);
+      }
     } catch (error) {
-      console.error(error);
-      setImportError(error instanceof CsvImportError ? error.message : "Errore durante l'operazione.");
+      showImportError(error);
     } finally {
       setFile(null);
       setLabel('Nessun File scelto');
@@ -116,6 +150,18 @@ const ImportItem = () => {
         cssClass="import-error"
         buttons={['OK']}
         onDidDismiss={() => setImportError(null)}
+      />
+      <IonAlert
+        isOpen={kmChoice !== null}
+        header="Quale KM manuale vuoi tenere?"
+        message={kmChoice?.message ?? ''}
+        cssClass="import-error"
+        backdropDismiss={false}
+        buttons={[
+          { text: 'Quello del telefono', handler: keepPhoneKm },
+          { text: 'Quello del file', handler: () => void (kmChoice && saveContent(kmChoice.content)) },
+        ]}
+        onDidDismiss={() => setKmChoice(null)}
       />
       <IonToast isOpen={toast !== null} onDidDismiss={() => setToast(null)} message={toast?.message} duration={3000} color={toast?.color} />
     </>

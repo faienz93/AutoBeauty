@@ -41,8 +41,8 @@ Alerts are computed client-side based on configurable thresholds:
 
 ### Data Management
 
-- **Import** maintenance history via CSV (PapaParse, Italian number formatting supported)
-- **Export** full history as pipe-delimited CSV (native share sheet on mobile, browser download on web)
+- **Import** maintenance history and manual km via CSV (PapaParse, Italian number formatting supported)
+- **Export** full history and manual km as pipe-delimited CSV (native share sheet on mobile, browser download on web)
 - **Download CSV template** for guided data entry
 - **Delete all data** with confirmation dialog
 

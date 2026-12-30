@@ -1,7 +1,10 @@
 import Papa from 'papaparse';
 import { Maintenance } from '../../types/MaintenanceType';
 import { getUUIDKey } from '../../utils/business';
-import { parseMaintenance } from '../../utils/maintenanceRecord';
+import { ManualKmData, parseMaintenance, parseManualKm } from '../../utils/maintenanceRecord';
+import { readManualKm } from '../database/manualKm';
+import type { PouchDbService } from '../database/pouchDbService';
+import { MANUAL_KM_ROW_TYPE } from './csvParser';
 
 const REQUIRED_COLUMNS = ['data', 'km', 'tipo', 'costo'];
 const SHOWN_ERRORS = 3;
@@ -11,6 +14,12 @@ export class CsvImportError extends Error {}
 
 interface BulkDb {
   bulkDocs(docs: object[]): Promise<object[]>;
+}
+
+export interface CsvContent {
+  maintenances: Maintenance[];
+  /** Null when the file has no Manual km row, like the files of older versions. */
+  manualKm: ManualKmData | null;
 }
 
 // The column names never contain a delimiter, so the first line tells which one the file uses.
@@ -25,8 +34,8 @@ const describeErrors = (errors: string[]) => {
   return lines.join('\n');
 };
 
-/** Reads the CSV text into checked Maintenances. One wrong row refuses the whole file. */
-export const readMaintenances = (text: string): Maintenance[] => {
+/** Reads the CSV text into checked Maintenances and Manual km. One wrong row refuses the whole file. */
+export const readMaintenances = (text: string): CsvContent => {
   const { data, errors: parserErrors, meta } = Papa.parse<Record<string, string | string[]>>(text, { header: true, delimiter: findDelimiter(text) });
 
   const missing = REQUIRED_COLUMNS.filter((column) => !meta.fields?.includes(column));
@@ -38,6 +47,8 @@ export const readMaintenances = (text: string): Maintenance[] => {
 
   const maintenances: Maintenance[] = [];
   const errors: string[] = [];
+  let manualKm: ManualKmData | null = null;
+  let manualKmRow: string | undefined;
 
   data.forEach((row, index) => {
     // Blank rows are kept until here, so the numbers match the rows of a spreadsheet: row 1 is the header.
@@ -51,6 +62,19 @@ export const readMaintenances = (text: string): Maintenance[] => {
     }
 
     const cell = (column: string) => (row[column] as string | undefined) ?? '';
+
+    if (cell('tipo').trim().toLowerCase() === MANUAL_KM_ROW_TYPE.toLowerCase()) {
+      if (manualKmRow) {
+        errors.push(`${name}: il KM manuale è già alla ${manualKmRow}.`);
+        return;
+      }
+      manualKmRow = name.toLowerCase();
+      const km = parseManualKm({ data: cell('data'), km: cell('km') });
+      if (km.ok) manualKm = km.value;
+      else errors.push(...Object.values(km.errors).map((message) => `${name}: ${message}.`));
+      return;
+    }
+
     const result = parseMaintenance({
       data: cell('data'),
       km: cell('km'),
@@ -64,20 +88,32 @@ export const readMaintenances = (text: string): Maintenance[] => {
   });
 
   if (errors.length > 0) throw new CsvImportError(describeErrors(errors));
-  if (maintenances.length === 0) throw new CsvImportError('Il file non contiene manutenzioni.');
-  return maintenances;
+  if (maintenances.length === 0 && !manualKm) throw new CsvImportError('Il file non contiene manutenzioni né KM manuale.');
+  return { maintenances, manualKm };
 };
 
-/** Adds every Maintenance in the CSV text to the history, or none of them. */
-export const importMaintenances = async (text: string, db: BulkDb): Promise<void> => {
+/** Adds every Maintenance to the history and replaces the Manual km when there is one, or changes nothing. */
+export const importMaintenances = async ({ maintenances, manualKm }: CsvContent, db: BulkDb, kmDb: Pick<PouchDbService, 'get' | 'put'>): Promise<void> => {
   // bulkDocs reports per-document failures in its result instead of throwing.
-  const results = await db.bulkDocs(readMaintenances(text));
-  if (!results.some((result) => 'error' in result)) return;
+  const results = await db.bulkDocs(maintenances);
+  let failure = results.some((result) => 'error' in result) ? 'il database ha rifiutato alcune righe' : undefined;
+
+  // Written last: a single document is saved or not, so only the Maintenances may need to be removed.
+  if (!failure && manualKm) {
+    try {
+      const current = await readManualKm(kmDb);
+      await kmDb.put({ _id: 'manual-km', ...(current?._rev && { _rev: current._rev }), ...manualKm });
+    } catch (error) {
+      console.error('Manual km not imported:', error);
+      failure = 'il KM manuale non è stato salvato';
+    }
+  }
+  if (!failure) return;
 
   const saved = results.filter((result): result is { id: string; rev: string } => !('error' in result));
   const removed = await db.bulkDocs(saved.map(({ id, rev }) => ({ _id: id, _rev: rev, _deleted: true }))).catch(() => null);
   if (!removed || removed.some((result) => 'error' in result)) {
     throw new CsvImportError('Alcune righe potrebbero essere state salvate: controlla la Lista.');
   }
-  throw new CsvImportError('Nessuna riga importata: il database ha rifiutato alcune righe.');
+  throw new CsvImportError(`Nessuna riga importata: ${failure}.`);
 };
