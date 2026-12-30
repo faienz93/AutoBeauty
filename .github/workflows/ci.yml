@@ -53,7 +53,10 @@ jobs:
           java-version: 21
 
       - run: npm ci
+      # Play builds show the Google Drive backup. Other builds keep it hidden.
       - run: npm run build
+        env:
+          VITE_ENABLE_CLOUD_SYNC: 'true'
       - run: npx cap sync android
 
       - name: Add the upload key
