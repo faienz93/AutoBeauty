@@ -22,9 +22,10 @@ Funzionalità
 • Storico completo degli interventi
 • Aggiornamento rapido dei chilometri
 • Importazione ed esportazione dei dati in CSV
+• Backup facoltativo nel tuo Google Drive (dalla versione 1.5)
 
 Privacy
-I tuoi dati restano sul telefono: nessun account, nessuna pubblicità, nessun tracciamento.
+L'app funziona senza account e salva i dati sul telefono. Se vuoi, dalla versione 1.5 puoi salvarne una copia nel tuo Google Drive. Nessuna pubblicità, nessun tracciamento.
 
 AutoBeauty è gratuita e open source.
 
@@ -41,7 +42,7 @@ Auto e veicoli
 ## Contatti
 
 - Email: (quella dell'account sviluppatore)
-- Sito: https://github.com/faienz93/car-maintenance-app
+- Sito: https://github.com/faienz93/AutoBeauty
 
 ## Privacy policy
 
@@ -50,9 +51,12 @@ URL: https://faienz93.github.io/autobeauty/privacy-policy (da pubblicare con il 
 ## Sicurezza dei dati (Data safety)
 
 - L'app raccoglie o condivide dati utente? **No**
-- Motivazione: i dati sono salvati solo in locale sul dispositivo (PouchDB/IndexedDB); l'app non ha backend. Le informazioni sul dispositivo (`Device.getInfo`) servono solo in locale per scegliere la cartella in cui salvare il file CSV esportato e non vengono trasmesse.
-- Crittografia in transito: non applicabile (nessuna trasmissione)
-- Cancellazione dei dati: disinstallando l'app o cancellando i dati dell'app
+- Motivazione: i dati sono salvati in locale sul dispositivo (PouchDB/IndexedDB); l'app non ha backend. Le informazioni sul dispositivo (`Device.getInfo`) servono solo in locale per scegliere la cartella in cui salvare il file CSV esportato e non vengono trasmesse.
+- Backup facoltativo (dalla 1.5): l'utente salva una copia nel proprio Google Drive e lo sviluppatore non riceve nulla. Secondo le [domande frequenti di Google](https://support.google.com/googleplay/android-developer/answer/10787469) un caricamento scelto dall'utente nel proprio Drive, regolato dai termini di Google, non va dichiarato come raccolta se l'app non raccoglie i dati e non vi accede. L'app rilegge il file solo sul telefono, per il ripristino: riteniamo che la regola valga anche per questo caso, che le domande frequenti non citano.
+- L'app salva sul telefono l'email dell'account Google collegato, solo per mostrarla nelle Impostazioni e ritrovare l'account. Lo sviluppatore non la riceve.
+- Crittografia in transito: non richiesta se non si dichiara alcuna raccolta. Il backup usa comunque HTTPS.
+- Creazione di un account: **No**. Il collegamento a Google serve solo per il backup e non crea un account AutoBeauty.
+- Cancellazione dei dati: disinstallando l'app o cancellando i dati dell'app. Il backup si cancella con "Elimina backup" o da Google Drive
 
 ## Classificazione dei contenuti
 
