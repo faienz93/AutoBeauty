@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { Maintenance, MaintenanceWithStatus, Stats } from '../types/MaintenanceType';
 import { IonContent, IonPage, useIonViewWillEnter } from '@ionic/react';
 import { Header } from '../components/Header';
+import { LastNoteCard } from '../components/LastNoteCard';
 import { CardMaintenance } from '../components/CardMaintenance';
+import { Note } from '../types/NoteType';
 import { Kilometers } from '../types/KilometersType';
 import { calculateDaysSinceLastMaintenance, getDateToString, getStringToDate } from '../utils/dateUtils';
 import { useFetchMaintenances } from '../hooks/useFetchMaintenance';
 import { getMaintenanceWithHigherKm, getGroupByMaintenanceByKm, getMaxKmBetween } from '../utils/business';
 import { useFetchManualKm } from '../hooks/useFetchManualKm';
+import { useFetchNotes } from '../hooks/useFetchNotes';
 import PageHeader from '../ui/PageHeader';
 import Loader from '../ui/Loader';
 
@@ -21,7 +24,9 @@ const HomePage = () => {
 
   const fetchMaintenances = useFetchMaintenances();
   const fetchManualKm = useFetchManualKm();
+  const fetchNotes = useFetchNotes();
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
 
   const maxMaintenanceKm = useMemo(() => {
     return getMaintenanceWithHigherKm(maintenances);
@@ -38,6 +43,15 @@ const HomePage = () => {
   const isMaitenanceNeeded = useMemo(() => {
     return Object.values(groupByMaintenance ?? {}).some((maintenance) => maintenance?.isNeeded);
   }, [groupByMaintenance]);
+
+  // Apart from the rest: the alerts must show even when the Notes cannot be read.
+  const loadNotes = useCallback(async () => {
+    try {
+      setNotes(await fetchNotes());
+    } catch (error) {
+      console.error('Error loading notes:', error);
+    }
+  }, [fetchNotes]);
 
   const loadData = useCallback(async () => {
     try {
@@ -59,10 +73,12 @@ const HomePage = () => {
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+    loadNotes();
+  }, [loadData, loadNotes]);
 
   useIonViewWillEnter(() => {
     loadData();
+    loadNotes();
   });
 
   if (loading) return <Loader />;
@@ -79,6 +95,7 @@ const HomePage = () => {
           isMaitenanceNeeded={isMaitenanceNeeded}
           hasMaintenances={maintenances.length > 0}
           isWrongKilometers={isWrongKilometers}>
+          {notes.length > 0 && <LastNoteCard note={notes[0]} total={notes.length} />}
           {maintenances.length > 0 &&
             Object.entries(groupByMaintenance ?? {}).map(([category, maintenance]) => (
               <CardMaintenance key={category} category={category} maintenance={maintenance as MaintenanceWithStatus} />

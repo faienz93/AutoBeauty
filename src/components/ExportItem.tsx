@@ -33,7 +33,7 @@ const ExportItem = () => {
           <IonCardTitle>Esporta</IonCardTitle>
         </IonCardHeader>
         <IonCardContent>
-          <p className="ion-padding-bottom">Esporta tutti i dati in formato csv.</p>
+          <p className="ion-padding-bottom">Esporta le manutenzioni e il KM manuale in formato csv. Le note non sono incluse.</p>
           <IonButton expand="block" onClick={() => handleExport()} className="ion-margin-bottom">
             <IonIcon icon={downloadOutline} slot="start" />
             Esporta

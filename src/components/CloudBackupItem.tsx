@@ -4,7 +4,7 @@ import { cloudDownloadOutline, cloudUploadOutline, logOutOutline, trashOutline }
 import { useCloudBackup } from '../hooks/useCloudBackup';
 import { DriveAccess } from '../services/cloudBackup/driveAccess';
 import { CancelledError, CloudBackupError, InvalidRecordsError } from '../services/cloudBackup/errors';
-import { ExistingBackup, RestorePlan } from '../services/cloudBackup/cloudBackup';
+import { ExistingBackup, RestorePlan, WrittenRecords } from '../services/cloudBackup/cloudBackup';
 import { getDateToString } from '../utils/dateUtils';
 import './ImportItem.css';
 
@@ -22,16 +22,28 @@ const formatDate = (iso: string) => {
 
 const countMaintenances = (count: number) => (count === 1 ? '1 manutenzione' : `${count} manutenzioni`);
 
-const describeBackup = ({ savedAt, maintenances }: ExistingBackup) =>
-  `del ${formatDate(savedAt)}, ${maintenances === undefined ? 'che non si riesce a leggere' : `con ${countMaintenances(maintenances)}`}`;
+const countNotes = (count: number) => (count === 1 ? '1 nota' : `${count} note`);
+
+const countRecords = ({ maintenances, notes }: WrittenRecords) =>
+  notes === undefined ? countMaintenances(maintenances) : `${countMaintenances(maintenances)} e ${countNotes(notes)}`;
+
+const describeBackup = ({ savedAt, maintenances, notes }: ExistingBackup) =>
+  `del ${formatDate(savedAt)}, ${maintenances === undefined ? 'che non si riesce a leggere' : `con ${countRecords({ maintenances, notes })}`}`;
+
+const joinWithAnd = (parts: string[]) => [parts.slice(0, -1).join(', '), ...parts.slice(-1)].filter(Boolean).join(' e ');
 
 const describeLoss = ({ content, phone }: RestorePlan) => {
   const lost = [
     phone.maintenances > 0 && countMaintenances(phone.maintenances),
+    phone.notes > 0 && content.notes && countNotes(phone.notes),
     phone.manualKm > 0 && content.manualKm && `il KM manuale (${phone.manualKm.toLocaleString('it-IT')} km)`,
-  ].filter(Boolean);
-  const replaced = lost.length > 0 ? `Sul telefono verranno sostituiti: ${lost.join(' e ')}.` : 'Sul telefono non ci sono dati da sostituire.';
-  return phone.manualKm > 0 && !content.manualKm ? `${replaced} Il KM manuale del telefono resta.` : replaced;
+  ].filter((part) => typeof part === 'string');
+  const sentences = [
+    lost.length > 0 ? `Sul telefono verranno sostituiti: ${joinWithAnd(lost)}.` : 'Sul telefono non ci sono dati da sostituire.',
+    phone.manualKm > 0 && !content.manualKm && 'Il KM manuale del telefono resta.',
+    phone.notes > 0 && !content.notes && 'Le note del telefono restano.',
+  ];
+  return sentences.filter(Boolean).join(' ');
 };
 
 const CloudBackupItem = ({ access }: { access: DriveAccess }) => {
@@ -63,8 +75,8 @@ const CloudBackupItem = ({ access }: { access: DriveAccess }) => {
   };
 
   const save = async (replaced: ExistingBackup | null) => {
-    const count = await backup.save(replaced);
-    setToast({ message: `Backup salvato: ${countMaintenances(count)}.`, color: 'success' });
+    const saved = await backup.save(replaced);
+    setToast({ message: `Backup salvato: ${countRecords(saved)}.`, color: 'success' });
   };
 
   const handleSave = () =>
@@ -87,8 +99,8 @@ const CloudBackupItem = ({ access }: { access: DriveAccess }) => {
         message: `Verrà ripristinato il backup ${describeBackup(plan.existing)}. ${describeLoss(plan)}`,
         button: 'Ripristina',
         onConfirm: async () => {
-          const count = await backup.restore(plan);
-          setToast({ message: `Backup ripristinato: ${countMaintenances(count)}.`, color: 'success' });
+          const restored = await backup.restore(plan);
+          setToast({ message: `Backup ripristinato: ${countRecords(restored)}.`, color: 'success' });
         },
       });
     });

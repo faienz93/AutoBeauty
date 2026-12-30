@@ -35,7 +35,8 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../src/hooks/useDbContext', () => ({
   useMaintenanceDb: () => state.db,
-  useKilometersDb: () => state.db
+  useKilometersDb: () => state.db,
+  useNotesDb: () => state.db
 }));
 vi.mock('../src/components/Header', () => ({ Header: () => null }));
 vi.mock('@ionic/react', async (importOriginal) => ({

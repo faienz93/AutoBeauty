@@ -158,7 +158,7 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
         </IonList>
 
         <IonNote color="medium" class="ion-margin-horizontal">
-          Aggiungi eventuali note.
+          Aggiungi un commento, se vuoi.
         </IonNote>
 
         <IonList inset={true}>
@@ -176,7 +176,7 @@ export const FormMaintenance = ({ editData, children, onChangeFormSumbission }: 
                     field.onChange(e.target.value);
                   }}
                   onIonBlur={field.onBlur}
-                  placeholder="Inserisci eventuali note o commenti..."
+                  placeholder="Inserisci un eventuale commento..."
                   helperText={field.value ? `${field.value.length}/100 caratteri` : '0/100 caratteri'}
                   className={errors.note ? 'ion-invalid ion-touched' : ''}
                 />

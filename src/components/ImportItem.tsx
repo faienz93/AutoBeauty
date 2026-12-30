@@ -13,7 +13,7 @@ const data: Maintenance[] = [
     km: 83938,
     tipo: 'Gomme',
     costo: 30,
-    note: 'Esempio di nota',
+    note: 'Esempio di commento',
   },
   {
     data: '21 ago 2019',
