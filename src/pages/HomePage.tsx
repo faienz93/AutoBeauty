@@ -11,8 +11,12 @@ import { getMaintenanceWithHigherKm, getGroupByMaintenanceByKm, getMaxKmBetween 
 import { useFetchManualKm } from '../hooks/useFetchManualKm';
 import PageHeader from '../ui/PageHeader';
 import Loader from '../ui/Loader';
+import { LastAppuntoCard, PrototypeBar } from './AppuntiPrototype';
+import { usePrototype, withFakes } from './appuntiPrototypeStore';
 
 const HomePage = () => {
+  // PROTOTYPE (issue 27): variant is null unless ?variant= was opened in development
+  const { variant, homeTop } = usePrototype();
   const [loading, setLoading] = useState(true);
   const [lastManualKm, setLastManualKm] = useState<Kilometers>({
     data: getDateToString(),
@@ -43,7 +47,7 @@ const HomePage = () => {
     try {
       const [maintenancesData, manualKmData] = await Promise.all([fetchMaintenances(), fetchManualKm()]);
 
-      setMaintenances(maintenancesData);
+      setMaintenances(withFakes(maintenancesData));
       setLastManualKm({
         _id: manualKmData._id || '',
         _rev: manualKmData._rev || '',
@@ -79,12 +83,16 @@ const HomePage = () => {
           isMaitenanceNeeded={isMaitenanceNeeded}
           hasMaintenances={maintenances.length > 0}
           isWrongKilometers={isWrongKilometers}>
+          {variant === 'D' && homeTop && <LastAppuntoCard />}
           {maintenances.length > 0 &&
             Object.entries(groupByMaintenance ?? {}).map(([category, maintenance]) => (
               <CardMaintenance key={category} category={category} maintenance={maintenance as MaintenanceWithStatus} />
             ))}
+          {variant === 'D' && !homeTop && <LastAppuntoCard />}
+          {variant === 'D' && <div style={{ height: '60px' }} />}
         </PageHeader>
       </IonContent>
+      {variant === 'D' && <PrototypeBar path="/home" />}
     </IonPage>
   );
 };
