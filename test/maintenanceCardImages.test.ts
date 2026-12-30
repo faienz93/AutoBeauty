@@ -3,7 +3,7 @@ import { useMaintenanceCardBackground } from '../src/hooks/useMaintenanceCardBac
 import { useMaintenanceCardIcon } from '../src/hooks/useMaitenanceCardIcon';
 import { MaintenanceType } from '../src/types/MaintenanceType';
 
-// Cloud restore does not check the type yet, so a card can receive one the app does not know.
+// Records saved before the shared rules existed can have a type the app does not know.
 const unknownType = 'Freni' as MaintenanceType;
 
 describe('Maintenance card images', () => {

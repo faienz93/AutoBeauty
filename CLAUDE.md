@@ -62,11 +62,11 @@ src/
 ├── services/
 │   ├── database/            # PouchDB abstraction (MaintenanceDbService, KilometersDbService)
 │   ├── csv/                 # CSV import/export via PapaParse
-│   ├── firestore/           # Cloud backup, off unless VITE_ENABLE_CLOUD_SYNC=true
+│   ├── cloudBackup/         # Backup file in the user's Google Drive, off unless VITE_ENABLE_CLOUD_SYNC=true
 │   └── env/                 # Environment variable access
 ├── utils/
 │   ├── business.ts          # Core domain logic: alerts, grouping, km calculations
-│   ├── maintenanceRecord.ts # Rules for a valid Maintenance or Manual km: forms and CSV import use them, cloud restore does not yet
+│   ├── maintenanceRecord.ts # Rules for a valid Maintenance or Manual km: forms, CSV import and cloud backup use them
 │   ├── dateUtils.ts         # Date parsing/formatting (Italian locale: "10 mag 2025")
 │   └── csvUtils.ts          # CSV helpers
 └── types/                   # TypeScript interfaces (MaintenanceType, KilometersType, etc.)

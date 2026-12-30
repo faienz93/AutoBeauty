@@ -69,7 +69,7 @@ Alerts are computed client-side based on configurable thresholds:
 | SQLite Adapter (mobile) | pouchdb-adapter-cordova-sqlite | ^2.0.8  |
 | SQLite Storage          | cordova-sqlite-storage         | ^7.0.0  |
 
-> Data is stored locally on the device (IndexedDB on web, SQLite on native). No external backend or cloud dependency.
+> Data is stored locally on the device (IndexedDB on web, SQLite on native). No external backend. An optional backup goes to the user's own Google Drive, off by default.
 
 ### Mobile Platform
 
@@ -163,7 +163,7 @@ Test runner: **Vitest** with **jsdom** environment and `@testing-library/react`.
 
 ## Roadmap
 
-- [ ] Google Drive sync for cross-device backup (`feature/google-sync` in progress)
+- [ ] Release the optional backup to the user's own Google Drive (built, behind `VITE_ENABLE_CLOUD_SYNC`)
 - [ ] Sentry integration for error tracking
 - [ ] Multilingual support (currently Italian-only UI)
 - [ ] Performance: fix loader on first app startup

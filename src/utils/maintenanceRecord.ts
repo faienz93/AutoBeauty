@@ -104,7 +104,7 @@ const checkType = (text: string): { value: MaintenanceData['tipo'] } | { error: 
 const checkNote = (text: string): { value: string } | { error: string } =>
   text.length > MAX_NOTE_LENGTH ? { error: `Le note non possono superare i ${MAX_NOTE_LENGTH} caratteri` } : { value: text };
 
-/** Checks a Maintenance. The form and CSV import both go through here. */
+/** Checks a Maintenance. The form, CSV import and cloud backup all go through here. */
 export const parseMaintenance = (input: MaintenanceInput): Parsed<MaintenanceInput, MaintenanceData> => {
   const data = checkDate(input.data);
   const km = checkKm(input.km);
