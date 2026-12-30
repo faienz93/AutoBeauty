@@ -30,8 +30,9 @@ The first priority is not losing the user's history. The second is that data lea
 2. **A restore cannot lose local data.** Replace local data only through `restoreFromCloud`, which refuses an empty backup and rolls back on failure.
    Never call `deleteDatabase` and then write the new data by hand.
 3. **Check every bulk write.** `bulkDocs` returns failures in its result instead of throwing. Look for `'error' in result`, not just a truthy result.
-4. **CSV rows and backup records follow the form's rules.** All use `parseMaintenance` in `src/utils/maintenanceRecord.ts`. Valid type, real date not in the future, km 1 to 999,999, cost 0 to 999,999 (0 means free or unknown), note up to 100 characters.
+4. **CSV rows and backup records follow the form's rules.** All use `parseMaintenance` and `parseManualKm` in `src/utils/maintenanceRecord.ts`. Valid type, real date not in the future, km 1 to 999,999, cost 0 to 999,999 (0 means free or unknown), note up to 100 characters.
    If one row or record fails, change nothing and name it. Never cast parsed data with `as Maintenance[]` and save it.
+   A CSV holds at most one manual km, in a row with type `KM manuale`. An import saves it only when its date is more recent than the phone's.
    A backup also refuses duplicate identifiers and a newer format version.
 5. **The cloud backup stays behind the flag.** Only `CloudSyncSection` loads it, with a lazy import.
    Android always contains `DriveAuthPlugin`, but nothing calls it in a default build.

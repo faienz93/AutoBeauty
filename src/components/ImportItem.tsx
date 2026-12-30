@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { IonAlert, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonIcon, IonItem, IonLabel, IonToast } from '@ionic/react';
 import { addOutline, cloudUpload, informationCircle } from 'ionicons/icons';
-import { CsvImportError, importMaintenances } from '../services/csv/importMaintenances';
+import { CsvImportError, importMaintenances, readMaintenances } from '../services/csv/importMaintenances';
 import { Maintenance } from '../types/MaintenanceType';
-import { useMaintenanceDb } from '../hooks/useDbContext';
+import { useKilometersDb, useMaintenanceDb } from '../hooks/useDbContext';
 import { exportOnFileSystem } from '../utils/csvUtils';
 import './ImportItem.css';
 
@@ -27,6 +27,7 @@ const data: Maintenance[] = [
 const ImportItem = () => {
   const inputRef = useRef<HTMLInputElement>(null);
   const db = useMaintenanceDb();
+  const kmDb = useKilometersDb();
 
   const [file, setFile] = useState<File | null>(null);
   const [toast, setToast] = useState<{ message: string; color: 'success' | 'danger' | 'warning' } | null>(null);
@@ -53,7 +54,7 @@ const ImportItem = () => {
     if (!file) return;
 
     try {
-      await importMaintenances(await file.text(), db);
+      await importMaintenances(readMaintenances(await file.text()), db, kmDb);
       setToast({ message: 'File salvato con successo!', color: 'success' });
     } catch (error) {
       console.error(error);

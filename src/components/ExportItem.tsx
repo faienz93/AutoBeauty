@@ -3,10 +3,13 @@ import { IonAlert, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTit
 import { downloadOutline } from 'ionicons/icons';
 import { exportOnShare } from '../utils/csvUtils';
 
+import { useKilometersDb } from '../hooks/useDbContext';
 import { useFetchMaintenances } from '../hooks/useFetchMaintenance';
+import { readManualKm } from '../services/database/manualKm';
 
 const ExportItem = () => {
   const fetchMaintenancesData = useFetchMaintenances();
+  const kmDb = useKilometersDb();
   const [toast, setToast] = useState<{ message: string; color: 'success' | 'danger' | 'warning' } | null>(null);
   const [noData, setNoData] = useState(false);
 
@@ -15,7 +18,7 @@ const ExportItem = () => {
       const result = await fetchMaintenancesData();
       const filename = `maintenance_${new Date().toISOString().slice(0, 10)}.csv`;
 
-      const exportResult = await exportOnShare(result, filename);
+      const exportResult = await exportOnShare(result, filename, await readManualKm(kmDb));
       setToast(exportResult);
     } catch (error) {
       console.error('Error fetching maintenances:', error);

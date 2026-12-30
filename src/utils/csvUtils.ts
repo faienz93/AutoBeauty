@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
-import { CsvService } from '../services/csv/csvParser';
+import { CsvService, MANUAL_KM_ROW_TYPE } from '../services/csv/csvParser';
+import { Kilometers } from '../types/KilometersType';
 import { Maintenance } from '../types/MaintenanceType';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Device } from '@capacitor/device';
@@ -107,14 +108,24 @@ export const downloadFile = (filename: string, data: Blob): Promise<boolean> => 
   });
 };
 
+type CsvRow = Omit<Maintenance, 'tipo' | 'costo'> & { tipo: string; costo: number | '' };
+
+/** Lists the rows of the CSV: the Maintenances, then one row for the Manual km when the user entered it. */
+export const toCsvRows = (maintenance: Maintenance[], manualKm: Kilometers | null): CsvRow[] => [
+  ...maintenance,
+  // 0 is the default shown by the app, never a km the user entered.
+  ...(manualKm?.km ? [{ data: manualKm.data, km: manualKm.km, tipo: MANUAL_KM_ROW_TYPE, costo: '' as const, note: '' }] : []),
+];
+
 /**
  * Generates a CSV file from maintenance data and returns it as a Blob and Base64 string.
  * @param maintenance - An array of Maintenance objects to convert to CSV.
+ * @param manualKm - The Manual km to add as the last row, if any.
  * @returns A Promise that resolves with an object containing the Blob and Base64 representation of the CSV.
  */
-const generateCsvBase64 = async (maintenance: Maintenance[]): Promise<{ blob: Blob; base64: string }> => {
-  const csvService = new CsvService<Maintenance>();
-  const blob = await csvService.exportCsvWithBlob(maintenance, ['data', 'km', 'tipo', 'costo', 'note']);
+const generateCsvBase64 = async (maintenance: Maintenance[], manualKm: Kilometers | null = null): Promise<{ blob: Blob; base64: string }> => {
+  const csvService = new CsvService<CsvRow>();
+  const blob = await csvService.exportCsvWithBlob(toCsvRows(maintenance, manualKm), ['data', 'km', 'tipo', 'costo', 'note']);
   const base64 = (await convertBlobToBase64(blob)) as string;
   return { blob, base64 };
 };
@@ -123,14 +134,16 @@ const generateCsvBase64 = async (maintenance: Maintenance[]): Promise<{ blob: Bl
  * Exports maintenance data to a CSV file and allows sharing it on native platforms or downloading it in the browser.
  * @param maintenance - An array of Maintenance objects to export.
  * @param filename - The name of the CSV file (defaults to 'maintenance.csv').
+ * @param manualKm - The Manual km to export with them, if any.
  * @returns A Promise that resolves with an object containing a message and a color indicating the outcome.
  */
 
 export const exportOnShare = async (
   maintenance: Maintenance[],
   filename: string = 'template_manutenzioni.csv',
+  manualKm: Kilometers | null = null,
 ): Promise<{ message: string; color: 'success' | 'warning' | 'danger' }> => {
-  const { blob, base64 } = await generateCsvBase64(maintenance);
+  const { blob, base64 } = await generateCsvBase64(maintenance, manualKm);
 
   if (Capacitor.isNativePlatform()) {
     try {
