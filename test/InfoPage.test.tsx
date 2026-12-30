@@ -1,8 +1,29 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import InfoPage from '../src/pages/InfoPage';
 
 describe('InfoPage', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('says that data stays on the phone when the cloud backup is off', () => {
+    vi.stubEnv('VITE_ENABLE_CLOUD_SYNC', 'false');
+    render(<InfoPage />);
+    expect(
+      screen.getByText(/I tuoi dati restano sul telefono:/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Google Drive/)).not.toBeInTheDocument();
+  });
+
+  it('mentions the optional copy in Google Drive when the cloud backup is on', () => {
+    vi.stubEnv('VITE_ENABLE_CLOUD_SYNC', 'true');
+    render(<InfoPage />);
+    expect(
+      screen.getByText(/se salvi un backup, una copia va nel tuo Google Drive/)
+    ).toBeInTheDocument();
+  });
+
   it('shows the donation buttons by default', () => {
     render(<InfoPage />);
     expect(screen.getByText('Offrimi un caffè')).toBeInTheDocument();
