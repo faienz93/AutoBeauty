@@ -33,7 +33,7 @@ export const LastNoteCard = ({ note, total }: { note: Note; total: number }) => 
               event.stopPropagation();
               history.push('/list', notesOnly);
             }}>
-            Vedi tutti ({total})
+            Vedi tutte ({total})
           </IonButton>
         </IonCardContent>
       </IonCard>

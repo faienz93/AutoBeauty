@@ -446,7 +446,7 @@ describe('Home', () => {
     notesDb.docs = [newer];
     maintenanceDb.docs = [maintenance];
     open('/home');
-    fireEvent.click(await screen.findByText(/Vedi tutti/));
+    fireEvent.click(await screen.findByText(/Vedi tutte/));
     await screen.findByText(/Rumore/);
     expect(screen.queryByText('Quattro stagioni')).toBeNull();
   });
@@ -455,7 +455,7 @@ describe('Home', () => {
     notesDb.docs = [newer];
     maintenanceDb.docs = [maintenance];
     open('/home');
-    fireEvent.click(await screen.findByText(/Vedi tutti/));
+    fireEvent.click(await screen.findByText(/Vedi tutte/));
     await screen.findByText(/Rumore/);
     tap('Modifica nota');
     await textField();
