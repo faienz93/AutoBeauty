@@ -1,2 +1,3 @@
-- Novità: puoi salvare una copia dei dati nel tuo Google Drive e ripristinarla su un altro telefono. È facoltativo: trovi "Backup su cloud" nelle Impostazioni.
-- Il file CSV ora contiene anche il KM manuale. Con l'importazione resta il più recente tra quello del file e quello del telefono.
+- Novità: scrivi note libere sulla tua auto. Le trovi in Lista, e l'ultima compare nella Home.
+- Novità: puoi salvare una copia dei dati, note comprese, nel tuo Google Drive e ripristinarla su un altro telefono. È facoltativo: trovi "Backup su cloud" nelle Impostazioni.
+- Il file CSV ora contiene anche il KM manuale, ma non le note. Con l'importazione resta il KM manuale più recente.

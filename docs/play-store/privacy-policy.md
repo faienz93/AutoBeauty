@@ -8,7 +8,7 @@ AutoBeauty è un'app gratuita e open source per registrare le manutenzioni della
 
 **Nessuno.** Lo sviluppatore non riceve, non conserva e non condivide i tuoi dati.
 
-- Le manutenzioni, i chilometri e le impostazioni che inserisci sono salvati **sul tuo dispositivo**.
+- Le manutenzioni, i chilometri, le note e le impostazioni che inserisci sono salvati **sul tuo dispositivo**.
 - L'app funziona senza account e non usa server propri, strumenti di analisi, pubblicità o tracciamento.
 - Se sul telefono è attivo il backup di Android, Google può includere i dati dell'app nel backup del tuo account. Lo gestisci dalle impostazioni di Android.
 - Se esporti i dati in un file CSV, il file resta sul tuo dispositivo, o va dove decidi tu di condividerlo.
@@ -17,7 +17,7 @@ AutoBeauty è un'app gratuita e open source per registrare le manutenzioni della
 
 Se vuoi, puoi salvare una copia dei dati nel **tuo** Google Drive. L'app contatta Google per il backup solo quando tocchi uno dei pulsanti del backup.
 
-- **Che cosa viene salvato:** un file, `AutoBeauty backup.json`, con le manutenzioni (compresi costi e commenti), il KM manuale e la data del salvataggio.
+- **Che cosa viene salvato:** un file, `AutoBeauty backup.json`, con le manutenzioni (compresi costi e commenti), il KM manuale, le note sull'auto e la data del salvataggio.
 - **Dove va:** direttamente dal tuo dispositivo al tuo Google Drive, con una connessione cifrata. Lo sviluppatore non può vederlo.
 - **Permesso richiesto:** l'app può vedere e modificare solo i file che ha creato lei, non il resto del tuo Drive.
 - **Account Google:** l'app legge l'indirizzo email dell'account che scegli, per mostrarlo nelle impostazioni e ritrovare l'account. L'app salva l'indirizzo e la data dell'ultimo backup sul dispositivo e non li invia allo sviluppatore. "Scollega account" li cancella dall'app.

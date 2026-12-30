@@ -21,6 +21,7 @@ Registra ogni intervento con data, chilometri, tipo e costo. L'app ti segnala qu
 Funzionalità
 • Storico completo degli interventi
 • Aggiornamento rapido dei chilometri
+• Note libere sull'auto (dalla versione 1.5)
 • Importazione ed esportazione dei dati in CSV
 • Backup facoltativo nel tuo Google Drive (dalla versione 1.5)
 
