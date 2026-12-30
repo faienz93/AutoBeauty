@@ -1,3 +1,1 @@
-- Costi e km con la virgola ora vengono salvati correttamente.
-- L'importazione CSV controlla ogni riga e indica quelle da correggere.
-- Se un salvataggio non riesce, l'app ora lo segnala.
+- Le foto delle schede nella Home sono molto più leggere e si caricano prima.
