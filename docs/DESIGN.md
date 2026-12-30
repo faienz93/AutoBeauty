@@ -7,8 +7,8 @@ See [PRODUCT.md](PRODUCT.md) for what belongs in the app, including the language
 
 1. Open a GitHub issue that says what is hard to see or do today.
 2. Write the change on a branch.
-3. Add before and after screenshots to the pull request, taken at phone width. Include each state the change touches: empty, filled, error.
-4. The maintainer approves the screenshots before the merge. No screenshots, no merge.
+3. Try every changed screen at phone width, in each state the change touches: empty, filled, error. Say in the pull request what you tried and what you did not. Screenshots are optional.
+4. The maintainer approves the change before the merge.
 
 ## Look
 
