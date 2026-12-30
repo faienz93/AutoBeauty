@@ -1,5 +1,6 @@
 import { Kilometers } from '../../types/KilometersType';
 import { Maintenance } from '../../types/MaintenanceType';
+import { Note } from '../../types/NoteType';
 
 interface ReplaceableDb {
   deleteDatabase(): Promise<void>;
@@ -9,6 +10,8 @@ interface ReplaceableDb {
 export interface CloudData {
   maintenances: Maintenance[];
   km: Kilometers | null;
+  /** Null when the backup is older than the Notes: the ones on the phone stay. An empty list replaces them. */
+  notes: Note[] | null;
 }
 
 export class EmptyCloudError extends Error {}
@@ -37,17 +40,33 @@ const replaceAll = async (db: ReplaceableDb, docs: object[]) => {
  * Replaces the local data with the cloud copy. Nothing is deleted when the cloud is empty,
  * and the local data is put back if writing the cloud copy fails halfway.
  */
-export const restoreFromCloud = async (cloud: CloudData, local: CloudData, maintenanceDb: ReplaceableDb, kmDb: ReplaceableDb): Promise<void> => {
-  if (cloud.maintenances.length === 0 && !cloud.km) {
+export const restoreFromCloud = async (
+  cloud: CloudData,
+  local: CloudData,
+  maintenanceDb: ReplaceableDb,
+  kmDb: ReplaceableDb,
+  notesDb: ReplaceableDb,
+): Promise<void> => {
+  if (cloud.maintenances.length === 0 && !cloud.km && !cloud.notes?.length) {
     throw new EmptyCloudError('No data in the cloud');
   }
 
+  const replacements = [
+    { db: maintenanceDb, docs: cloud.maintenances, localDocs: local.maintenances },
+    ...(cloud.notes ? [{ db: notesDb, docs: cloud.notes, localDocs: local.notes }] : []),
+    // Last, because the rollback does not remove a Manual km that the phone did not have.
+    ...(cloud.km ? [{ db: kmDb, docs: [cloud.km], localDocs: local.km && [local.km] }] : []),
+  ];
+  const started: typeof replacements = [];
+
   try {
-    await replaceAll(maintenanceDb, cloud.maintenances);
-    if (cloud.km) await replaceAll(kmDb, [cloud.km]);
+    for (const replacement of replacements) {
+      started.push(replacement);
+      await replaceAll(replacement.db, replacement.docs);
+    }
   } catch (error) {
-    // Each database is put back even when the other one fails.
-    const rollbacks = await Promise.allSettled([replaceAll(maintenanceDb, local.maintenances), local.km && replaceAll(kmDb, [local.km])]);
+    // Each started database is put back even when another one fails. The others still hold their data: rewriting them could lose it.
+    const rollbacks = await Promise.allSettled(started.map(async ({ db, localDocs }) => localDocs && replaceAll(db, localDocs)));
     if (rollbacks.some(({ status }) => status === 'rejected')) throw new RollbackError('The local data could not be put back');
     throw error;
   }

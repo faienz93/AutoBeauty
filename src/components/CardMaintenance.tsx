@@ -23,7 +23,7 @@ export const CardMaintenance = ({ category, maintenance }: { category: string; m
       </span>
 
       <span>
-        <b>Note:</b>
+        <b>Commento:</b>
         {maintenance?.note ?? ''}
       </span>
     </>

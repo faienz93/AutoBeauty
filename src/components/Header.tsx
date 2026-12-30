@@ -1,12 +1,14 @@
 import { IonBackButton, IonButtons, IonHeader, IonTitle, IonToolbar } from '@ionic/react';
-import { memo } from 'react';
+import { memo, ReactNode } from 'react';
 
 interface HeaderProps {
   title: string;
   showBackButton?: boolean;
+  /** More toolbars under the title. */
+  children?: ReactNode;
 }
 
-export const Header = memo(({ title, showBackButton = true }: HeaderProps) => {
+export const Header = memo(({ title, showBackButton = true, children }: HeaderProps) => {
   return (
     <IonHeader>
       <IonToolbar>
@@ -18,6 +20,7 @@ export const Header = memo(({ title, showBackButton = true }: HeaderProps) => {
 
         <IonTitle>{title}</IonTitle>
       </IonToolbar>
+      {children}
     </IonHeader>
   );
 });

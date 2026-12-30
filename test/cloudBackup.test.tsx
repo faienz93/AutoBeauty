@@ -140,12 +140,14 @@ vi.hoisted(() => vi.stubEnv('VITE_ENABLE_CLOUD_SYNC', 'true'));
 
 const state = vi.hoisted(() => ({
   maintenanceDb: null as unknown,
-  kmDb: null as unknown
+  kmDb: null as unknown,
+  notesDb: null as unknown
 }));
 
 vi.mock('../src/hooks/useDbContext', () => ({
   useMaintenanceDb: () => state.maintenanceDb,
-  useKilometersDb: () => state.kmDb
+  useKilometersDb: () => state.kmDb,
+  useNotesDb: () => state.notesDb
 }));
 
 type AlertButton = string | { text: string; handler?: () => void };
@@ -205,6 +207,12 @@ const maintenance = {
   note: 'Quattro stagioni'
 };
 const manualKm = { data: '11 mag 2025', km: 200 };
+const note = {
+  _id: 'note-1',
+  testo: 'Gomme invernali in garage',
+  modificato: '2026-11-02T09:30:00.000Z'
+};
+// The format before the Notes.
 const savedBackup = {
   formatVersion: 1,
   savedAt: '2026-11-20T10:00:00.000Z',
@@ -214,9 +222,18 @@ const savedBackup = {
   ],
   manualKm: { data: '12 mag 2025', km: 500 }
 };
+const backupWithNotes = {
+  ...savedBackup,
+  formatVersion: 2,
+  notes: [
+    { ...note, _id: 'note-drive-1', testo: 'Pressione 2,3\nRuotino 4,2' },
+    { ...note, _id: 'note-drive-2', testo: '<b>Carrozziere</b>' }
+  ]
+};
 
 let maintenanceDb: FakeDb;
 let kmDb: FakeDb;
+let notesDb: FakeDb;
 let drive: FakeDrive;
 let access: FakeAccess;
 
@@ -229,6 +246,7 @@ beforeEach(() => {
   state.kmDb = kmDb = new FakeDb([
     { _id: 'manual-km', _rev: '1-b', ...manualKm }
   ]);
+  state.notesDb = notesDb = new FakeDb();
   drive = new FakeDrive();
   access = new FakeAccess(drive);
   vi.stubGlobal('fetch', drive.fetch);
@@ -266,12 +284,13 @@ describe('Saving', () => {
     open();
     expect(screen.queryByText(/Ultimo backup/)).toBeNull();
     tap('Salva backup');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione.');
+    expect(await message()).toBe('Backup salvato: 1 manutenzione e 0 note.');
     expect(savedFile()).toEqual({
-      formatVersion: 1,
+      formatVersion: 2,
       savedAt: expect.any(String),
       maintenances: [maintenance],
-      manualKm
+      manualKm,
+      notes: []
     });
     expect(screen.getByText(/Ultimo backup/)).toBeVisible();
   });
@@ -283,7 +302,7 @@ describe('Saving', () => {
     expect(await question()).toMatch(/20 nov 2026.*con 2 manutenzioni/);
     expect(savedFile()).toEqual(savedBackup);
     tap('Sostituisci');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione.');
+    expect(await message()).toBe('Backup salvato: 1 manutenzione e 0 note.');
     expect(drive.files).toHaveLength(1);
     expect(savedFile().maintenances).toEqual([maintenance]);
   });
@@ -320,7 +339,7 @@ describe('Saving', () => {
   });
 
   it('does not replace a backup made by a newer app', async () => {
-    const newer = { ...savedBackup, formatVersion: 2 };
+    const newer = { ...savedBackup, formatVersion: 3 };
     drive.add(newer);
     open();
     tap('Salva backup');
@@ -357,7 +376,7 @@ describe('Saving', () => {
     maintenanceDb.docs = [];
     open();
     tap('Salva backup');
-    expect(await message()).toBe('Backup salvato: 0 manutenzioni.');
+    expect(await message()).toBe('Backup salvato: 0 manutenzioni e 0 note.');
     expect(savedFile()).toMatchObject({ maintenances: [], manualKm });
   });
 
@@ -460,7 +479,7 @@ describe('Restoring', () => {
       /Il backup è vuoto/
     ],
     ['a damaged file', '{ broken', /danneggiato/],
-    ['a newer format', { ...savedBackup, formatVersion: 2 }, /Aggiorna l'app/]
+    ['a newer format', { ...savedBackup, formatVersion: 3 }, /Aggiorna l'app/]
   ])('changes nothing with %s', async (_, content, expected) => {
     if (content) drive.add(content);
     open();
@@ -481,9 +500,9 @@ describe('Restoring', () => {
       'Gomme, 10 mag 2025: I KM devono essere un numero'
     ],
     [
-      'a note that is not text',
+      'a Comment that is not text',
       { ...savedBackup, maintenances: [{ ...first, note: { a: 1 } }] },
-      'Gomme, 10 mag 2025, 300 km: Le note non sono un testo.'
+      'Gomme, 10 mag 2025, 300 km: Il commento non è un testo.'
     ],
     [
       'a duplicate identifier',
@@ -524,6 +543,152 @@ describe('Restoring', () => {
     expect(maintenanceDb.docs).toContainEqual(maintenance);
     expect(maintenanceDb.docs).toHaveLength(1);
     expect(kmDb.docs).toEqual([{ _id: 'manual-km', ...manualKm }]);
+  });
+});
+
+describe('Notes in the backup', () => {
+  const savedNote = { ...note, _rev: '2-c' };
+  const restore = async () => {
+    open();
+    tap('Ripristina backup');
+    const text = await question();
+    tap('Ripristina');
+    return { text, outcome: await message() };
+  };
+
+  it('saves them and brings them back on another phone', async () => {
+    notesDb.docs = [savedNote];
+    const { unmount } = open();
+    tap('Salva backup');
+    expect(await message()).toBe('Backup salvato: 1 manutenzione e 1 nota.');
+    expect(savedFile().notes).toEqual([note]);
+    unmount();
+    maintenanceDb.docs = [];
+    kmDb.docs = [];
+    notesDb.docs = [];
+    const { text, outcome } = await restore();
+    expect(text).toContain('con 1 manutenzione e 1 nota');
+    expect(outcome).toBe('Backup ripristinato: 1 manutenzione e 1 nota.');
+    expect(notesDb.docs).toEqual([note]);
+  });
+
+  it('can be the only thing on the phone', async () => {
+    maintenanceDb.docs = [];
+    kmDb.docs = [];
+    notesDb.docs = [savedNote];
+    const { unmount } = open();
+    tap('Salva backup');
+    expect(await message()).toBe('Backup salvato: 0 manutenzioni e 1 nota.');
+    unmount();
+    notesDb.docs = [];
+    expect((await restore()).outcome).toMatch(/ripristinato/);
+    expect(notesDb.docs).toEqual([note]);
+  });
+
+  it('replaces the ones on the phone and says how many', async () => {
+    notesDb.docs = [savedNote, { ...savedNote, _id: 'note-2' }];
+    drive.add(backupWithNotes);
+    const { text } = await restore();
+    expect(text).toContain(
+      'sostituiti: 1 manutenzione, 2 note e il KM manuale (200 km).'
+    );
+    expect(notesDb.docs).toEqual(backupWithNotes.notes);
+  });
+
+  it('keeps the ones on the phone with a backup in the older format', async () => {
+    notesDb.docs = [savedNote];
+    drive.add(savedBackup);
+    const { text } = await restore();
+    expect(text).toContain('con 2 manutenzioni.');
+    expect(text).toContain('Le note del telefono restano.');
+    expect(notesDb.docs).toEqual([savedNote]);
+  });
+
+  it('removes the ones on the phone when the section is empty', async () => {
+    notesDb.docs = [savedNote];
+    drive.add({ ...backupWithNotes, notes: [] });
+    const { text } = await restore();
+    expect(text).toContain('con 2 manutenzioni e 0 note.');
+    expect(text).toContain('1 manutenzione, 1 nota e il KM manuale');
+    expect(notesDb.docs).toEqual([]);
+  });
+
+  it('refuses a file of the new format without the section', async () => {
+    notesDb.docs = [savedNote];
+    drive.add({ ...backupWithNotes, notes: undefined });
+    open();
+    tap('Ripristina backup');
+    expect(await message()).toMatch(/danneggiato/);
+    expect(notesDb.docs).toEqual([savedNote]);
+  });
+
+  it.each([
+    [
+      'only spaces',
+      { ...note, testo: ' \n ' },
+      'Nota n. 2: Scrivi il testo della nota.'
+    ],
+    [
+      'too much text',
+      { ...note, testo: 'Bollo'.repeat(401) },
+      'Nota "BolloBolloBolloBolloBolloBolloBolloBollo": La nota non può superare i 2.000 caratteri.'
+    ],
+    [
+      'a text of another type',
+      { ...note, testo: 12 },
+      'Nota n. 2: il testo non è valido.'
+    ],
+    [
+      'a wrong date',
+      { ...note, modificato: 'ieri' },
+      'Nota "Gomme invernali in garage": la data di modifica non è valida.'
+    ],
+    [
+      'a duplicate identifier',
+      { ...note, _id: 'note-drive-1' },
+      'Nota "Gomme invernali in garage": identificativo doppio.'
+    ],
+    [
+      'an identifier the app would not show',
+      { ...note, _id: 'mnt-9' },
+      'Nota "Gomme invernali in garage": identificativo non valido.'
+    ],
+    ['no record', null, 'Nota n. 2: identificativo non valido.']
+  ])('refuses the whole file for %s', async (_, wrong, expected) => {
+    notesDb.docs = [savedNote];
+    drive.add({ ...backupWithNotes, notes: [backupWithNotes.notes[0], wrong] });
+    open();
+    tap('Ripristina backup');
+    expect(await question()).toContain(expected);
+    expect(notesDb.docs).toEqual([savedNote]);
+    expect(maintenanceDb.docs).toHaveLength(2);
+  });
+
+  it.each(['notes', 'Manual km'])(
+    'puts everything back when the write of the %s fails',
+    async (failing) => {
+      notesDb.docs = [savedNote];
+      kmDb.docs = failing === 'notes' ? [] : kmDb.docs;
+      const kmBefore = kmDb.docs.length;
+      (failing === 'notes' ? notesDb : kmDb).failedWrites = 1;
+      drive.add(backupWithNotes);
+      expect((await restore()).outcome).toMatch(
+        /i dati del telefono non sono cambiati/
+      );
+      expect(notesDb.docs).toEqual([note]);
+      expect(maintenanceDb.docs).toEqual([maintenance]);
+      expect(kmDb.docs).toHaveLength(kmBefore);
+    }
+  );
+
+  it('stops when they cannot be read', async () => {
+    notesDb.allDocs = async () => {
+      throw new Error('disk error');
+    };
+    open();
+    tap('Salva backup');
+    expect(await message()).toMatch(/non riuscita/);
+    expect(drive.files).toEqual([]);
   });
 });
 
@@ -575,13 +740,17 @@ describe('Deleting', () => {
 
   it('leaves the cloud backup when all the phone data goes', async () => {
     drive.add(savedBackup);
+    notesDb.docs = [note];
     render(<DeleteAllItem />);
     tap('Cancella');
-    expect(await question()).toMatch(/un backup su cloud, resta/);
+    const text = await question();
+    expect(text).toMatch(/un backup su cloud, resta/);
+    expect(text).toMatch(/manutenzioni, il KM manuale e le note/);
     tap('OK');
     expect(await message()).toMatch(/successo/);
     expect(maintenanceDb.docs).toEqual([]);
     expect(kmDb.docs).toEqual([]);
+    expect(notesDb.docs).toEqual([]);
     expect(drive.files).toHaveLength(1);
   });
 });
@@ -664,7 +833,7 @@ describe('Access to Drive', () => {
     drive.validTokens.clear();
     access.answers = ['marta:fresh'];
     tap('Sostituisci');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione.');
+    expect(await message()).toBe('Backup salvato: 1 manutenzione e 0 note.');
     expect(access.requests[1]).toMatchObject({ rejectedToken: 'marta' });
   });
 

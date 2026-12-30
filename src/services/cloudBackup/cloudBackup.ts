@@ -1,9 +1,11 @@
 import { Kilometers } from '../../types/KilometersType';
 import { Maintenance } from '../../types/MaintenanceType';
+import { Note } from '../../types/NoteType';
+import { readNotes } from '../database/notes';
 import type { PouchDbService } from '../database/pouchDbService';
 import { getMaintenanceKey } from '../../utils/business';
 import { restoreFromCloud, RollbackError } from './restoreFromCloud';
-import { BackupContent, BackupSummary, buildBackup, parseBackup, summarizeBackup } from './backupFile';
+import { BackupRecords, BackupSummary, buildBackup, parseBackup, summarizeBackup } from './backupFile';
 import { DriveAccess } from './driveAccess';
 import { createFile, deleteFile, listFiles, readAccount, readFile, replaceFile } from './driveFiles';
 import { CloudBackupError } from './errors';
@@ -28,8 +30,15 @@ export interface ExistingBackup extends BackupSummary {
 /** A checked backup, and what it would replace on the phone. */
 export interface RestorePlan {
   existing: ExistingBackup;
-  content: Pick<BackupContent, 'maintenances' | 'manualKm'>;
-  phone: { maintenances: number; manualKm: number };
+  content: BackupRecords;
+  phone: { maintenances: number; manualKm: number; notes: number };
+}
+
+/** How many records a save or a restore wrote. */
+export interface WrittenRecords {
+  maintenances: number;
+  /** Missing when a restored backup is older than the Notes. */
+  notes?: number;
 }
 
 /** The backup files that a deletion would remove. */
@@ -47,7 +56,7 @@ const readConnection = (): Connection => {
 };
 
 /** The backup of the phone's data in the user's own Google Drive. Nothing is sent before one of its functions is called. */
-export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, kmDb: PhoneDb) => {
+export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, kmDb: PhoneDb, notesDb: PhoneDb) => {
   let token: string | undefined;
 
   const remember = (changes: Partial<Connection>) => localStorage.setItem(CONNECTION_KEY, JSON.stringify({ ...readConnection(), ...changes }));
@@ -71,19 +80,19 @@ export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, k
     return newToken;
   };
 
-  const readPhone = async (): Promise<{ maintenances: Maintenance[]; km: Kilometers | null }> => {
+  const readPhone = async (): Promise<{ maintenances: Maintenance[]; km: Kilometers | null; notes: Note[] }> => {
     const { rows } = await maintenanceDb.allDocs<Maintenance>({ include_docs: true });
     const maintenances = rows.filter((row) => row.id.startsWith(getMaintenanceKey()) && row.doc).map((row) => row.doc!);
     const km = await kmDb.get<Kilometers>('manual-km').catch((error) => {
       if (error?.status === 404) return null;
       throw error;
     });
-    return { maintenances, km };
+    return { maintenances, km, notes: await readNotes(notesDb) };
   };
 
   const buildFromPhone = async () => {
-    const { maintenances, km } = await readPhone();
-    return buildBackup(maintenances, km);
+    const { maintenances, km, notes } = await readPhone();
+    return buildBackup(maintenances, km, notes);
   };
 
   const findLatest = async (): Promise<{ existing: ExistingBackup; text: string } | null> => {
@@ -108,8 +117,8 @@ export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, k
       return (await findLatest())?.existing ?? null;
     },
 
-    /** Saves the phone's data in place of `replaced`, or in a new file. Returns the number of Maintenances saved. */
-    async save(replaced: ExistingBackup | null): Promise<number> {
+    /** Saves the phone's data in place of `replaced`, or in a new file. Returns how many records it saved. */
+    async save(replaced: ExistingBackup | null): Promise<WrittenRecords> {
       const backup = await buildFromPhone();
       const content = JSON.stringify(backup, null, 2);
       if (replaced) {
@@ -123,7 +132,7 @@ export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, k
         await createFile(getToken, content);
       }
       remember({ lastSavedAt: backup.savedAt });
-      return backup.maintenances.length;
+      return { maintenances: backup.maintenances.length, notes: backup.notes?.length };
     },
 
     /** Reads and checks the backup without changing the phone. */
@@ -131,15 +140,15 @@ export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, k
       const latest = await findLatest();
       if (!latest) throw new CloudBackupError('Nessun backup nel tuo Google Drive: i dati del telefono non sono cambiati.');
       const content = parseBackup(latest.text);
-      const { maintenances, km } = await readPhone();
-      return { existing: latest.existing, content, phone: { maintenances: maintenances.length, manualKm: km?.km ?? 0 } };
+      const { maintenances, km, notes } = await readPhone();
+      return { existing: latest.existing, content, phone: { maintenances: maintenances.length, manualKm: km?.km ?? 0, notes: notes.length } };
     },
 
-    /** Replaces the phone's data with the backup. Returns the number of Maintenances restored. */
-    async restore({ content }: RestorePlan): Promise<number> {
-      const { maintenances, manualKm } = content;
+    /** Replaces the phone's data with the backup. Returns how many records it restored. */
+    async restore({ content }: RestorePlan): Promise<WrittenRecords> {
+      const { maintenances, manualKm, notes } = content;
       try {
-        await restoreFromCloud({ maintenances, km: manualKm && { _id: 'manual-km', ...manualKm } }, await readPhone(), maintenanceDb, kmDb);
+        await restoreFromCloud({ maintenances, km: manualKm && { _id: 'manual-km', ...manualKm }, notes }, await readPhone(), maintenanceDb, kmDb, notesDb);
       } catch (error) {
         console.error('Restore failed:', error);
         throw new CloudBackupError(
@@ -148,7 +157,7 @@ export const createCloudBackup = (access: DriveAccess, maintenanceDb: PhoneDb, k
             : 'Ripristino non riuscito: i dati del telefono non sono cambiati.',
         );
       }
-      return maintenances.length;
+      return { maintenances: maintenances.length, notes: notes?.length };
     },
 
     /** Finds the backup without reading it, so a damaged or newer file can be deleted too. */

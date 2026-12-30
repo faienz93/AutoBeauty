@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonIcon, IonToast } from '@ionic/react';
 import { AlertConfirmation } from './AlertConfirmation';
-import { useKilometersDb, useMaintenanceDb } from '../hooks/useDbContext';
+import { useKilometersDb, useMaintenanceDb, useNotesDb } from '../hooks/useDbContext';
 import { trashOutline } from 'ionicons/icons';
 
 const cloudBackupNotice = import.meta.env.VITE_ENABLE_CLOUD_SYNC === 'true' ? ' Se hai salvato un backup su cloud, resta nel tuo Google Drive.' : '';
@@ -12,11 +12,13 @@ const DeleteAllItem = () => {
   const [toastOpen, setToastOpen] = useState(false);
   const maintenanceDb = useMaintenanceDb();
   const kmDb = useKilometersDb();
+  const notesDb = useNotesDb();
 
   const handleDelete = async () => {
     try {
       await maintenanceDb.deleteDatabase();
       await kmDb.deleteDatabase();
+      await notesDb.deleteDatabase();
 
       setIsSuccess(true);
     } catch (error) {
@@ -34,7 +36,7 @@ const DeleteAllItem = () => {
           <IonCardTitle>Cancella tutto</IonCardTitle>
         </IonCardHeader>
         <IonCardContent>
-          <p className="ion-padding-bottom">Cancella tutti i dati dal database.</p>
+          <p className="ion-padding-bottom">Cancella dal telefono tutte le manutenzioni, il KM manuale e le note.</p>
 
           <IonButton expand="block" color={'danger'} onClick={() => setConfirmDelete(true)} className="ion-margin-bottom">
             <IonIcon icon={trashOutline} slot="start" />
@@ -44,7 +46,7 @@ const DeleteAllItem = () => {
       </IonCard>
 
       <AlertConfirmation
-        msg={`Sei sicuro di voler cancellare tutti i dati del telefono? Questa azione non può essere annullata.${cloudBackupNotice}`}
+        msg={`Sei sicuro di voler cancellare tutti i dati del telefono? Perderai le manutenzioni, il KM manuale e le note. Questa azione non può essere annullata.${cloudBackupNotice}`}
         trigger="delete-allitem"
         isOpen={confirmDelete}
         onClose={() => setConfirmDelete(false)}
