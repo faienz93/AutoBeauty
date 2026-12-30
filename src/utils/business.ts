@@ -1,9 +1,11 @@
 import { Maintenance, MaintenanceWithStatus, Stats } from '../types/MaintenanceType';
 import { getStringToDate } from './dateUtils';
+import { fromDay } from './dueDateRecord';
 import { v4 as uuidv4 } from 'uuid';
 
 const MaintenanceLimit = 15000; // limite tagliando
 const TyreLimit = 10000; // limite gomme
+export const DueDateNoticeDays = 30;
 
 /**
  * Returns the static key prefix for maintenance documents.
@@ -117,3 +119,9 @@ export function isMaintenanceNeededFor(maintenanceType: string, diffKm: number, 
   }
   return maintenanceNeeded;
 }
+
+// UTC days all last 24 hours: local ones do not, when summer time starts or ends.
+const toDayNumber = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / (1000 * 60 * 60 * 24);
+
+/** Tells if a due date (`YYYY-MM-DD`) needs attention: from `DueDateNoticeDays` before, and after it until the user changes it. */
+export const isDueDateNear = (scadenza: string, today = new Date()): boolean => toDayNumber(fromDay(scadenza)) - toDayNumber(today) <= DueDateNoticeDays;

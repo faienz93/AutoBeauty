@@ -7,8 +7,8 @@ See [PRODUCT.md](PRODUCT.md) for what belongs in the app, including the language
 
 1. Open a GitHub issue that says what is hard to see or do today.
 2. Write the change on a branch.
-3. Add before and after screenshots to the pull request, taken at phone width. Include each state the change touches: empty, filled, error.
-4. The maintainer approves the screenshots before the merge. No screenshots, no merge.
+3. Try every changed screen at phone width, in each state the change touches: empty, filled, error. Say in the pull request what you tried and what you did not. Screenshots are optional.
+4. The maintainer approves the change before the merge.
 
 ## Look
 
@@ -29,6 +29,8 @@ See [PRODUCT.md](PRODUCT.md) for what belongs in the app, including the language
 - A card shows type, date, km, Comment and status, in that order. Tapping it opens the edit form.
 - Status has two values: "Da fare" (`urgent`) and "Tutto sotto controllo" (`up-to-date`).
 - Each status shows a side bar, an icon and a text together. Do not add a third status without a change to the alert logic.
+- Due dates use the same card, below the maintenance ones, with type, date and status. They show without Maintenances too.
+- The overall status shows one text: "Manutenzione necessaria", else "Scadenza da controllare", else "Stato veicolo ottimale". Without Maintenances only the second one can show.
 
 ## Notes
 

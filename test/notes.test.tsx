@@ -52,13 +52,15 @@ class FakeDb {
 const state = vi.hoisted(() => ({
   maintenanceDb: null as unknown,
   kmDb: null as unknown,
-  notesDb: null as unknown
+  notesDb: null as unknown,
+  dueDatesDb: null as unknown
 }));
 
 vi.mock('../src/hooks/useDbContext', () => ({
   useMaintenanceDb: () => state.maintenanceDb,
   useKilometersDb: () => state.kmDb,
-  useNotesDb: () => state.notesDb
+  useNotesDb: () => state.notesDb,
+  useDueDatesDb: () => state.dueDatesDb
 }));
 
 type AlertProps = {
@@ -136,6 +138,7 @@ beforeEach(() => {
   state.maintenanceDb = maintenanceDb = new FakeDb();
   state.kmDb = new FakeDb();
   state.notesDb = notesDb = new FakeDb();
+  state.dueDatesDb = new FakeDb();
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());

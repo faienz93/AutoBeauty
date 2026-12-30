@@ -1,3 +1,4 @@
+import { DueDate } from '../../types/DueDateType';
 import { Kilometers } from '../../types/KilometersType';
 import { Maintenance } from '../../types/MaintenanceType';
 import { Note } from '../../types/NoteType';
@@ -12,6 +13,8 @@ export interface CloudData {
   km: Kilometers | null;
   /** Null when the backup is older than the Notes: the ones on the phone stay. An empty list replaces them. */
   notes: Note[] | null;
+  /** Null when the backup is older than the due dates, with the same effect. */
+  dueDates: DueDate[] | null;
 }
 
 export class EmptyCloudError extends Error {}
@@ -46,14 +49,16 @@ export const restoreFromCloud = async (
   maintenanceDb: ReplaceableDb,
   kmDb: ReplaceableDb,
   notesDb: ReplaceableDb,
+  dueDatesDb: ReplaceableDb,
 ): Promise<void> => {
-  if (cloud.maintenances.length === 0 && !cloud.km && !cloud.notes?.length) {
+  if (cloud.maintenances.length === 0 && !cloud.km && !cloud.notes?.length && !cloud.dueDates?.length) {
     throw new EmptyCloudError('No data in the cloud');
   }
 
   const replacements = [
     { db: maintenanceDb, docs: cloud.maintenances, localDocs: local.maintenances },
     ...(cloud.notes ? [{ db: notesDb, docs: cloud.notes, localDocs: local.notes }] : []),
+    ...(cloud.dueDates ? [{ db: dueDatesDb, docs: cloud.dueDates, localDocs: local.dueDates }] : []),
     // Last, because the rollback does not remove a Manual km that the phone did not have.
     ...(cloud.km ? [{ db: kmDb, docs: [cloud.km], localDocs: local.km && [local.km] }] : []),
   ];

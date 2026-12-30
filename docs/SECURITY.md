@@ -1,17 +1,17 @@
 # Security
 
 This document is the threat model of AutoBeauty: what must be protected, who is trusted, and what a reviewer checks.
-The first priority is not losing the user's history and Notes. The second is that data leaves the phone only when the user chooses.
+The first priority is not losing the user's history, Notes and Due dates. The second is that data leaves the phone only when the user chooses.
 
 ## What it does
 
-- **Stores** the maintenance history, the manual km and the Notes in three PouchDB databases (IndexedDB), not encrypted.
-  The name of the Notes database is fixed in `src/services/database/NotesDbService.ts`: another value hides the saved Notes.
+- **Stores** the maintenance history, the manual km, the Notes and the Due dates in four PouchDB databases (IndexedDB), not encrypted.
+  The names of the last two are fixed in `src/services/database/NotesDbService.ts` and `DueDatesDbService.ts`: another value hides the saved data.
 - **Reads** CSV files the user picks (`src/components/ImportItem.tsx`).
 - **Writes** CSV files. An export goes to the app cache and then the share sheet. On Android the template goes to public storage. On the web both are downloads.
 - **Network:** a default build makes no calls of its own. Donation and privacy links open outside the app.
 - **Cloud backup:** only builds with `VITE_ENABLE_CLOUD_SYNC=true` show it. It saves one file, `AutoBeauty backup.json`, in the user's own Google Drive.
-  The file holds the Maintenances, the manual km and the Notes. A Note is free text, so it can hold anything the user wrote.
+  The file holds the Maintenances, the manual km, the Notes and the Due dates. A Note is free text, so it can hold anything the user wrote.
   Android gets the access token from `DriveAuthPlugin.java`. The browser gets it from Google's sign-in library.
 - **Remembers** the connected Google account's email and the date of the last backup, in `localStorage`. "Scollega account" removes both.
 - **Android backup:** `allowBackup` is on, so Android may include app data in the user's own Google backup. We keep this on purpose, for phone changes.
@@ -29,12 +29,13 @@ The first priority is not losing the user's history and Notes. The second is tha
 
 1. **No deletion or overwrite without confirmation.** This covers `remove`, `deleteDatabase`, and replacing or deleting the cloud backup.
    Use `AlertConfirmation` or an `IonAlert` that names what is lost. Never call them directly from `onClick`.
-2. **A restore cannot lose local data.** Replace local data only through `restoreFromCloud`, which refuses an empty backup and rolls back all three databases on failure.
-   A backup in format 1 has no Notes: the ones on the phone stay. An empty Notes section replaces them, after a confirmation that counts them.
+2. **A restore cannot lose local data.** Replace local data only through `restoreFromCloud`, which refuses an empty backup and on failure rolls back every database it had started to replace.
+   A backup in format 1 has no Notes, and one in format 1 or 2 has no Due dates: the ones on the phone stay. An empty section replaces them, after a confirmation that counts them.
    Never call `deleteDatabase` and then write the new data by hand.
 3. **Check every bulk write.** `bulkDocs` returns failures in its result instead of throwing. Look for `'error' in result`, not just a truthy result.
 4. **CSV rows and backup records follow the form's rules.** All use `parseMaintenance` and `parseManualKm` in `src/utils/maintenanceRecord.ts`. Valid type, real date not in the future, km 1 to 999,999, cost 0 to 999,999 (0 means free or unknown), Comment (the `note` field) up to 100 characters.
    Notes use `parseNote` in `src/utils/noteRecord.ts`, in the form and in a backup: 1 to 2,000 characters, not only spaces. Show them as text, never as HTML.
+   Due dates use `parseDueDate` in `src/utils/dueDateRecord.ts`, in the form and in a backup: a known type, at most once, and a real day, past or future.
    If one row or record fails, change nothing and name it. Never cast parsed data with `as Maintenance[]` and save it.
    A CSV holds at most one manual km, in a row with type `KM manuale`. An import saves it only when its date is more recent than the phone's.
    A backup also refuses duplicate identifiers and a newer format version.
