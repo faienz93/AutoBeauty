@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { MaintenanceDbCtx, KilometersDbCtx, NotesDbCtx } from '../services/database/databaseContext';
+import { MaintenanceDbCtx, KilometersDbCtx, NotesDbCtx, DueDatesDbCtx } from '../services/database/databaseContext';
 
 // Hook personalizzato per il database delle manutenzioni
 export const useMaintenanceDb = () => {
@@ -23,6 +23,14 @@ export const useNotesDb = () => {
   const context = useContext(NotesDbCtx);
   if (!context) {
     throw new Error('useNotesDb must be used within a NotesDbCtx.Provider');
+  }
+  return context;
+};
+
+export const useDueDatesDb = () => {
+  const context = useContext(DueDatesDbCtx);
+  if (!context) {
+    throw new Error('useDueDatesDb must be used within a DueDatesDbCtx.Provider');
   }
   return context;
 };

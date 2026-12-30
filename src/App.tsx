@@ -51,6 +51,7 @@ import { DatabaseProvider } from './services/database/DatabaseProvider';
 import InfoPage from './pages/InfoPage';
 import UpdateMaitenance from './pages/UpdateMaitenance';
 import UpdateNote from './pages/UpdateNote';
+import UpdateDueDate from './pages/UpdateDueDate';
 
 setupIonicReact({ mode: 'md' });
 
@@ -67,6 +68,7 @@ const MainTabs: React.FC = () => {
         <Route path="/newItem" component={NewMaintenance} exact={true} />
         <Route path="/newItem/edit/:id" component={UpdateMaitenance} exact={true} />
         <Route path="/newItem/note/:id" component={UpdateNote} exact={true} />
+        <Route path="/newItem/dueDate/:id" component={UpdateDueDate} exact={true} />
         <Route path="/list" component={ListCarMaintenance} exact={true} />
         <Route path="/newManualkm" component={NewManualKmPage} exact={true} />
         <Route path="/settings" component={Setting} exact={true} />

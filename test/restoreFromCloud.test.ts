@@ -42,7 +42,8 @@ const local: CloudData = {
     }
   ],
   km: { _id: 'manual-km', _rev: '1-b', data: '10 mag 2025', km: 100 },
-  notes: []
+  notes: [],
+  dueDates: []
 };
 const cloud: CloudData = {
   maintenances: [
@@ -55,7 +56,8 @@ const cloud: CloudData = {
     }
   ],
   km: { _id: 'manual-km', data: '11 mag 2025', km: 200 },
-  notes: null
+  notes: null,
+  dueDates: null
 };
 
 describe('restoreFromCloud', () => {
@@ -64,10 +66,11 @@ describe('restoreFromCloud', () => {
     const kmDb = new FakeDb([local.km!]);
     await expect(
       restoreFromCloud(
-        { maintenances: [], km: null, notes: [] },
+        { maintenances: [], km: null, notes: [], dueDates: [] },
         local,
         maintenanceDb,
         kmDb,
+        new FakeDb([]),
         new FakeDb([])
       )
     ).rejects.toBeInstanceOf(EmptyCloudError);
@@ -77,7 +80,14 @@ describe('restoreFromCloud', () => {
   it('replaces the local data with the cloud copy', async () => {
     const maintenanceDb = new FakeDb(local.maintenances);
     const kmDb = new FakeDb([local.km!]);
-    await restoreFromCloud(cloud, local, maintenanceDb, kmDb, new FakeDb([]));
+    await restoreFromCloud(
+      cloud,
+      local,
+      maintenanceDb,
+      kmDb,
+      new FakeDb([]),
+      new FakeDb([])
+    );
     expect(maintenanceDb.docs).toEqual(cloud.maintenances);
     expect(kmDb.docs).toEqual([cloud.km]);
   });
@@ -89,6 +99,7 @@ describe('restoreFromCloud', () => {
       local,
       new FakeDb([]),
       kmDb,
+      new FakeDb([]),
       new FakeDb([])
     );
     expect(kmDb.docs).toEqual([local.km]);
@@ -100,7 +111,14 @@ describe('restoreFromCloud', () => {
       const maintenanceDb = new FakeDb(local.maintenances);
       const kmDb = new FakeDb([local.km!], 1, failure);
       await expect(
-        restoreFromCloud(cloud, local, maintenanceDb, kmDb, new FakeDb([]))
+        restoreFromCloud(
+          cloud,
+          local,
+          maintenanceDb,
+          kmDb,
+          new FakeDb([]),
+          new FakeDb([])
+        )
       ).rejects.toThrow();
       expect(maintenanceDb.docs).toMatchObject([{ _id: 'mnt-local', km: 100 }]);
       expect(maintenanceDb.docs[0]).not.toHaveProperty('_rev');
@@ -120,7 +138,8 @@ describe('restoreFromCloud', () => {
         { ...local, notes },
         new FakeDb(local.maintenances, 2),
         kmDb,
-        notesDb
+        notesDb,
+        new FakeDb([])
       )
     ).rejects.toBeInstanceOf(RollbackError);
     expect(notesDb.docs).toEqual(notes);
@@ -131,7 +150,14 @@ describe('restoreFromCloud', () => {
     const maintenanceDb = new FakeDb(local.maintenances, 2);
     const kmDb = new FakeDb([local.km!]);
     await expect(
-      restoreFromCloud(cloud, local, maintenanceDb, kmDb, new FakeDb([]))
+      restoreFromCloud(
+        cloud,
+        local,
+        maintenanceDb,
+        kmDb,
+        new FakeDb([]),
+        new FakeDb([])
+      )
     ).rejects.toBeInstanceOf(RollbackError);
     expect(kmDb.docs).toMatchObject([{ _id: 'manual-km', km: 100 }]);
   });

@@ -14,6 +14,7 @@ type PageHeaderProp = {
   maxMaintenanceKm: number;
   daysSinceLastMaintenance: number;
   isMaitenanceNeeded: boolean;
+  hasNearDueDate?: boolean;
   hasMaintenances: boolean;
   isWrongKilometers: boolean;
   children?: React.ReactNode;
@@ -25,6 +26,7 @@ const PageHeader: React.FC<PageHeaderProp> = ({
   maxMaintenanceKm,
   daysSinceLastMaintenance,
   isMaitenanceNeeded,
+  hasNearDueDate = false,
   hasMaintenances,
   isWrongKilometers,
   children,
@@ -40,6 +42,8 @@ const PageHeader: React.FC<PageHeaderProp> = ({
 
     if (isMaitenanceNeeded) {
       return { text: 'Manutenzione necessaria', color: colors.danger };
+    } else if (hasNearDueDate) {
+      return { text: 'Scadenza da controllare', color: colors.danger };
     } else {
       return { text: 'Stato veicolo ottimale', color: colors.success };
     }
@@ -86,7 +90,7 @@ const PageHeader: React.FC<PageHeaderProp> = ({
         )}
 
         {/* Status Indicator */}
-        {hasMaintenances && <StatusIndicator status={status} textColor={colors.white} />}
+        {(hasMaintenances || hasNearDueDate) && <StatusIndicator status={status} textColor={colors.white} />}
 
         {/* status isWrongMaintenance */}
         {isWrongKilometers && (

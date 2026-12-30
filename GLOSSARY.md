@@ -20,6 +20,10 @@ _Avoid_: Note, description
 A free text about the car that the user writes to read again later. It belongs to no Maintenance and never causes an alert.
 _Avoid_: Appunto, car note, comment, memo, reminder
 
+**Due date** (UI: Scadenza):
+The day by which the road tax (Bollo) or the insurance (Assicurazione) must be renewed. There is at most one per type, without an amount or a history, and it causes an alert.
+_Avoid_: Deadline, expiry, reminder, payment
+
 **Cloud backup** (UI: Backup su cloud):
-A copy of the Maintenances, the Manual km and the Notes that the user saves by hand in their own Google Drive and can restore on a phone. There is one per Google account, and each save replaces the previous one.
+A copy of the Maintenances, the Manual km, the Notes and the Due dates that the user saves by hand in their own Google Drive and can restore on a phone. There is one per Google account, and each save replaces the previous one.
 _Avoid_: Sync, synchronisation, cloud data

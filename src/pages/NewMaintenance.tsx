@@ -6,10 +6,11 @@ import { Header } from '../components/Header';
 import { useMaintenanceDb } from '../hooks/useDbContext';
 import { FormMaintenance } from '../components/FormMaintenance';
 import { NoteForm } from '../components/NoteForm';
+import { DueDateForm } from '../components/DueDateForm';
 
-type Kind = 'manutenzione' | 'nota';
+type Kind = 'manutenzione' | 'nota' | 'scadenza';
 
-// Both forms stay in the page, so a change of mind loses no text.
+// All the forms stay in the page, so a change of mind loses no text.
 const shownIf = (isShown: boolean) => ({ display: isShown ? 'contents' : 'none' });
 
 const NewMaintenance = () => {
@@ -35,12 +36,15 @@ const NewMaintenance = () => {
     <IonPage>
       <Header title="Aggiungi">
         <IonToolbar>
-          <IonSegment value={kind} onIonChange={(e) => setKind(e.detail.value as Kind)}>
+          <IonSegment scrollable value={kind} onIonChange={(e) => setKind(e.detail.value as Kind)}>
             <IonSegmentButton value="manutenzione">
               <IonLabel>Manutenzione</IonLabel>
             </IonSegmentButton>
             <IonSegmentButton value="nota">
               <IonLabel>Nota</IonLabel>
+            </IonSegmentButton>
+            <IonSegmentButton value="scadenza">
+              <IonLabel>Scadenza</IonLabel>
             </IonSegmentButton>
           </IonSegment>
         </IonToolbar>
@@ -53,6 +57,9 @@ const NewMaintenance = () => {
       </div>
       <div style={shownIf(kind === 'nota')}>
         <NoteForm />
+      </div>
+      <div style={shownIf(kind === 'scadenza')}>
+        <DueDateForm />
       </div>
     </IonPage>
   );

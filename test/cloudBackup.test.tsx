@@ -141,13 +141,15 @@ vi.hoisted(() => vi.stubEnv('VITE_ENABLE_CLOUD_SYNC', 'true'));
 const state = vi.hoisted(() => ({
   maintenanceDb: null as unknown,
   kmDb: null as unknown,
-  notesDb: null as unknown
+  notesDb: null as unknown,
+  dueDatesDb: null as unknown
 }));
 
 vi.mock('../src/hooks/useDbContext', () => ({
   useMaintenanceDb: () => state.maintenanceDb,
   useKilometersDb: () => state.kmDb,
-  useNotesDb: () => state.notesDb
+  useNotesDb: () => state.notesDb,
+  useDueDatesDb: () => state.dueDatesDb
 }));
 
 type AlertButton = string | { text: string; handler?: () => void };
@@ -230,10 +232,22 @@ const backupWithNotes = {
     { ...note, _id: 'note-drive-2', testo: '<b>Carrozziere</b>' }
   ]
 };
+const bollo = { _id: 'due-bollo', tipo: 'Bollo', scadenza: '2027-01-31' };
+const insurance = {
+  _id: 'due-assicurazione',
+  tipo: 'Assicurazione',
+  scadenza: '2027-06-15'
+};
+const backupWithDueDates = {
+  ...backupWithNotes,
+  formatVersion: 3,
+  dueDates: [insurance]
+};
 
 let maintenanceDb: FakeDb;
 let kmDb: FakeDb;
 let notesDb: FakeDb;
+let dueDatesDb: FakeDb;
 let drive: FakeDrive;
 let access: FakeAccess;
 
@@ -247,6 +261,7 @@ beforeEach(() => {
     { _id: 'manual-km', _rev: '1-b', ...manualKm }
   ]);
   state.notesDb = notesDb = new FakeDb();
+  state.dueDatesDb = dueDatesDb = new FakeDb();
   drive = new FakeDrive();
   access = new FakeAccess(drive);
   vi.stubGlobal('fetch', drive.fetch);
@@ -284,13 +299,16 @@ describe('Saving', () => {
     open();
     expect(screen.queryByText(/Ultimo backup/)).toBeNull();
     tap('Salva backup');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione e 0 note.');
+    expect(await message()).toBe(
+      'Backup salvato: 1 manutenzione, 0 note e 0 scadenze.'
+    );
     expect(savedFile()).toEqual({
-      formatVersion: 2,
+      formatVersion: 3,
       savedAt: expect.any(String),
       maintenances: [maintenance],
       manualKm,
-      notes: []
+      notes: [],
+      dueDates: []
     });
     expect(screen.getByText(/Ultimo backup/)).toBeVisible();
   });
@@ -302,7 +320,9 @@ describe('Saving', () => {
     expect(await question()).toMatch(/20 nov 2026.*con 2 manutenzioni/);
     expect(savedFile()).toEqual(savedBackup);
     tap('Sostituisci');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione e 0 note.');
+    expect(await message()).toBe(
+      'Backup salvato: 1 manutenzione, 0 note e 0 scadenze.'
+    );
     expect(drive.files).toHaveLength(1);
     expect(savedFile().maintenances).toEqual([maintenance]);
   });
@@ -339,7 +359,7 @@ describe('Saving', () => {
   });
 
   it('does not replace a backup made by a newer app', async () => {
-    const newer = { ...savedBackup, formatVersion: 3 };
+    const newer = { ...savedBackup, formatVersion: 4 };
     drive.add(newer);
     open();
     tap('Salva backup');
@@ -376,7 +396,9 @@ describe('Saving', () => {
     maintenanceDb.docs = [];
     open();
     tap('Salva backup');
-    expect(await message()).toBe('Backup salvato: 0 manutenzioni e 0 note.');
+    expect(await message()).toBe(
+      'Backup salvato: 0 manutenzioni, 0 note e 0 scadenze.'
+    );
     expect(savedFile()).toMatchObject({ maintenances: [], manualKm });
   });
 
@@ -479,7 +501,7 @@ describe('Restoring', () => {
       /Il backup è vuoto/
     ],
     ['a damaged file', '{ broken', /danneggiato/],
-    ['a newer format', { ...savedBackup, formatVersion: 3 }, /Aggiorna l'app/]
+    ['a newer format', { ...savedBackup, formatVersion: 4 }, /Aggiorna l'app/]
   ])('changes nothing with %s', async (_, content, expected) => {
     if (content) drive.add(content);
     open();
@@ -560,15 +582,19 @@ describe('Notes in the backup', () => {
     notesDb.docs = [savedNote];
     const { unmount } = open();
     tap('Salva backup');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione e 1 nota.');
+    expect(await message()).toBe(
+      'Backup salvato: 1 manutenzione, 1 nota e 0 scadenze.'
+    );
     expect(savedFile().notes).toEqual([note]);
     unmount();
     maintenanceDb.docs = [];
     kmDb.docs = [];
     notesDb.docs = [];
     const { text, outcome } = await restore();
-    expect(text).toContain('con 1 manutenzione e 1 nota');
-    expect(outcome).toBe('Backup ripristinato: 1 manutenzione e 1 nota.');
+    expect(text).toContain('con 1 manutenzione, 1 nota e 0 scadenze');
+    expect(outcome).toBe(
+      'Backup ripristinato: 1 manutenzione, 1 nota e 0 scadenze.'
+    );
     expect(notesDb.docs).toEqual([note]);
   });
 
@@ -578,7 +604,9 @@ describe('Notes in the backup', () => {
     notesDb.docs = [savedNote];
     const { unmount } = open();
     tap('Salva backup');
-    expect(await message()).toBe('Backup salvato: 0 manutenzioni e 1 nota.');
+    expect(await message()).toBe(
+      'Backup salvato: 0 manutenzioni, 1 nota e 0 scadenze.'
+    );
     unmount();
     notesDb.docs = [];
     expect((await restore()).outcome).toMatch(/ripristinato/);
@@ -692,6 +720,123 @@ describe('Notes in the backup', () => {
   });
 });
 
+describe('Due dates in the backup', () => {
+  const savedBollo = { ...bollo, _rev: '2-c' };
+  const restore = async () => {
+    open();
+    tap('Ripristina backup');
+    const text = await question();
+    tap('Ripristina');
+    return { text, outcome: await message() };
+  };
+
+  it('can be the only thing on the phone, and come back on another one', async () => {
+    maintenanceDb.docs = [];
+    kmDb.docs = [];
+    dueDatesDb.docs = [savedBollo];
+    const { unmount } = open();
+    tap('Salva backup');
+    expect(await message()).toBe(
+      'Backup salvato: 0 manutenzioni, 0 note e 1 scadenza.'
+    );
+    expect(savedFile().dueDates).toEqual([bollo]);
+    unmount();
+    dueDatesDb.docs = [];
+    expect((await restore()).outcome).toBe(
+      'Backup ripristinato: 0 manutenzioni, 0 note e 1 scadenza.'
+    );
+    expect(dueDatesDb.docs).toEqual([bollo]);
+  });
+
+  it('replaces the ones on the phone and says how many', async () => {
+    dueDatesDb.docs = [savedBollo];
+    drive.add(backupWithDueDates);
+    const { text } = await restore();
+    expect(text).toContain(
+      'sostituiti: 1 manutenzione, 1 scadenza e il KM manuale (200 km).'
+    );
+    expect(dueDatesDb.docs).toEqual([insurance]);
+  });
+
+  it.each([
+    [1, savedBackup],
+    [2, backupWithNotes]
+  ])('keeps the ones on the phone with format %i', async (_, backup) => {
+    dueDatesDb.docs = [savedBollo];
+    drive.add(backup);
+    const { text } = await restore();
+    expect(text).toContain('Le scadenze del telefono restano.');
+    expect(dueDatesDb.docs).toEqual([savedBollo]);
+  });
+
+  it('removes the ones on the phone when the section is empty', async () => {
+    dueDatesDb.docs = [savedBollo];
+    drive.add({ ...backupWithDueDates, dueDates: [] });
+    const { text } = await restore();
+    expect(text).toContain('1 manutenzione, 1 scadenza e il KM manuale');
+    expect(dueDatesDb.docs).toEqual([]);
+  });
+
+  it('refuses a file of the new format without the section', async () => {
+    dueDatesDb.docs = [savedBollo];
+    drive.add({ ...backupWithDueDates, dueDates: undefined });
+    open();
+    tap('Ripristina backup');
+    expect(await message()).toMatch(/danneggiato/);
+    expect(dueDatesDb.docs).toEqual([savedBollo]);
+  });
+
+  it.each([
+    [
+      'a day that does not exist',
+      { ...bollo, scadenza: '2027-02-30' },
+      'Scadenza Bollo: La data non è valida.'
+    ],
+    [
+      'a date of another type',
+      { ...bollo, scadenza: 20270131 },
+      'Scadenza Bollo: La data non è valida.'
+    ],
+    [
+      'an unknown type',
+      { ...bollo, tipo: 'Multa' },
+      'Scadenza Multa: Il tipo deve essere Bollo o Assicurazione.'
+    ],
+    ['a duplicate type', insurance, 'Scadenza Assicurazione: tipo doppio.'],
+    [
+      'an identifier the app would not show',
+      { ...bollo, _id: 'due-1' },
+      'Scadenza Bollo: identificativo non valido.'
+    ],
+    ['no record', null, 'Scadenza n. 2: Il tipo deve essere']
+  ])('refuses the whole file for %s', async (_, wrong, expected) => {
+    dueDatesDb.docs = [savedBollo];
+    drive.add({ ...backupWithDueDates, dueDates: [insurance, wrong] });
+    open();
+    tap('Ripristina backup');
+    expect(await question()).toContain(expected);
+    expect(dueDatesDb.docs).toEqual([savedBollo]);
+    expect(maintenanceDb.docs).toHaveLength(2);
+  });
+
+  it.each(['due dates', 'Manual km'])(
+    'puts everything back when the write of the %s fails',
+    async (failing) => {
+      dueDatesDb.docs = [savedBollo];
+      notesDb.docs = [note];
+      (failing === 'due dates' ? dueDatesDb : kmDb).failedWrites = 1;
+      drive.add(backupWithDueDates);
+      expect((await restore()).outcome).toMatch(
+        /i dati del telefono non sono cambiati/
+      );
+      expect(dueDatesDb.docs).toEqual([bollo]);
+      expect(notesDb.docs).toEqual([note]);
+      expect(maintenanceDb.docs).toEqual([maintenance]);
+      expect(kmDb.docs).toMatchObject([manualKm]);
+    }
+  );
+});
+
 describe('Deleting', () => {
   it('removes every backup file after a confirmation', async () => {
     drive.add(savedBackup);
@@ -741,16 +886,18 @@ describe('Deleting', () => {
   it('leaves the cloud backup when all the phone data goes', async () => {
     drive.add(savedBackup);
     notesDb.docs = [note];
+    dueDatesDb.docs = [bollo];
     render(<DeleteAllItem />);
     tap('Cancella');
     const text = await question();
     expect(text).toMatch(/un backup su cloud, resta/);
-    expect(text).toMatch(/manutenzioni, il KM manuale e le note/);
+    expect(text).toMatch(/manutenzioni, il KM manuale, le note e le scadenze/);
     tap('OK');
     expect(await message()).toMatch(/successo/);
     expect(maintenanceDb.docs).toEqual([]);
     expect(kmDb.docs).toEqual([]);
     expect(notesDb.docs).toEqual([]);
+    expect(dueDatesDb.docs).toEqual([]);
     expect(drive.files).toHaveLength(1);
   });
 });
@@ -833,7 +980,9 @@ describe('Access to Drive', () => {
     drive.validTokens.clear();
     access.answers = ['marta:fresh'];
     tap('Sostituisci');
-    expect(await message()).toBe('Backup salvato: 1 manutenzione e 0 note.');
+    expect(await message()).toBe(
+      'Backup salvato: 1 manutenzione, 0 note e 0 scadenze.'
+    );
     expect(access.requests[1]).toMatchObject({ rejectedToken: 'marta' });
   });
 

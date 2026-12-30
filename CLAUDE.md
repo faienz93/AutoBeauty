@@ -67,13 +67,14 @@ src/
 ├── ui/                      # Pure presentational components (no side effects)
 ├── hooks/                   # Custom React hooks (data fetching, context)
 ├── services/
-│   ├── database/            # PouchDB abstraction (MaintenanceDbService, KilometersDbService)
+│   ├── database/            # PouchDB abstraction (MaintenanceDbService, KilometersDbService, NotesDbService, DueDatesDbService)
 │   ├── csv/                 # CSV import/export via PapaParse
 │   ├── cloudBackup/         # Backup file in the user's Google Drive, off unless VITE_ENABLE_CLOUD_SYNC=true
 │   └── env/                 # Environment variable access
 ├── utils/
 │   ├── business.ts          # Core domain logic: alerts, grouping, km calculations
 │   ├── maintenanceRecord.ts # Rules for a valid Maintenance or Manual km: forms, CSV import and cloud backup use them
+│   ├── dueDateRecord.ts     # Rules for a valid Due date: the form and cloud backup use them
 │   ├── dateUtils.ts         # Date parsing/formatting (Italian locale: "10 mag 2025")
 │   └── csvUtils.ts          # CSV helpers
 └── types/                   # TypeScript interfaces (MaintenanceType, KilometersType, etc.)
@@ -81,17 +82,20 @@ src/
 test/                        # All test files (Vitest + React Testing Library)
 ```
 
-**Data flow:** Components access data exclusively through hooks (`useFetchMaintenance`, `useFetchManualKm`, `useDbContext`). The `DatabaseProvider` context wraps the app and provides `MaintenanceDbService` and `KilometersDbService` instances.
+**Data flow:** Components access data exclusively through hooks (`useFetchMaintenance`, `useFetchManualKm`, `useFetchDueDates`, `useDbContext`). The `DatabaseProvider` context wraps the app and provides one instance of each database service.
 
 ## Key Domain Concepts
 
 **Maintenance types** (`MaintenanceType`): `"Tagliando"` (service), `"Gomme"` (tires), `"Revisione"` (inspection)
+
+**Due date types** (`DueDateType`): `"Bollo"` (road tax), `"Assicurazione"` (insurance). At most one due date per type.
 
 **Alert thresholds** (defined in `src/utils/business.ts`):
 
 - Tagliando: ≥ 15,000 km since last OR ≥ 2 calendar years (Dec 2024 is due in Jan 2026)
 - Gomme: ≥ 10,000 km since last
 - Revisione: ≥ 24 months since last
+- Bollo and Assicurazione: from 30 days before the due date, and after it until the user changes it
 
 **Maintenance record shape:**
 
@@ -99,9 +103,15 @@ test/                        # All test files (Vitest + React Testing Library)
 { _id: "mnt-{uuid}", _rev: string, data: string, km: number, costo: number, tipo: MaintenanceType, note?: string }
 ```
 
-Dates are stored as Italian-locale strings (`"10 mag 2025"`), not ISO dates.
+**Due date record shape:**
 
-**PouchDB IDs**: Maintenance records use `mnt-` prefix; km entries use their own prefix. PouchDB indexes are on `km`, `tipo`, and `data` fields.
+```typescript
+{ _id: "due-bollo" | "due-assicurazione", _rev: string, tipo: DueDateType, scadenza: string }
+```
+
+Maintenance and km dates (`data`) are stored as Italian-locale strings (`"10 mag 2025"`), not ISO dates. A due date (`scadenza`) is stored as a `YYYY-MM-DD` day: read it with `fromDay`, because `new Date(text)` reads it as UTC.
+
+**PouchDB IDs**: Maintenance records use `mnt-` prefix; km entries use their own prefix; due dates use `due-` and the type. PouchDB indexes are on `km`, `tipo`, and `data` fields.
 
 ## Formatting
 

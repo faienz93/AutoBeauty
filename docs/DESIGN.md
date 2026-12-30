@@ -29,6 +29,8 @@ See [PRODUCT.md](PRODUCT.md) for what belongs in the app, including the language
 - A card shows type, date, km, Comment and status, in that order. Tapping it opens the edit form.
 - Status has two values: "Da fare" (`urgent`) and "Tutto sotto controllo" (`up-to-date`).
 - Each status shows a side bar, an icon and a text together. Do not add a third status without a change to the alert logic.
+- Due dates use the same card, below the maintenance ones, with type, date and status. They show without Maintenances too.
+- The overall status shows one text: "Manutenzione necessaria", else "Scadenza da controllare", else "Stato veicolo ottimale". Without Maintenances only the second one can show.
 
 ## Notes
 

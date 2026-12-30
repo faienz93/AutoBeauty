@@ -1,14 +1,18 @@
+import { DueDate } from '../../types/DueDateType';
 import { Kilometers } from '../../types/KilometersType';
 import { Maintenance } from '../../types/MaintenanceType';
 import { Note } from '../../types/NoteType';
 import { getMaintenanceKey } from '../../utils/business';
 import { ManualKmData, numberToInput, parseMaintenance, parseManualKm } from '../../utils/maintenanceRecord';
 import { isNoteId, parseNote } from '../../utils/noteRecord';
+import { getDueDateId, parseDueDate } from '../../utils/dueDateRecord';
 import { CloudBackupError, InvalidRecordsError } from './errors';
 
-const FORMAT_VERSION = 2;
+const FORMAT_VERSION = 3;
 /** The first format with a section for the Notes. */
 const NOTES_FORMAT_VERSION = 2;
+/** The first format with a section for the due dates. */
+const DUE_DATES_FORMAT_VERSION = 3;
 const SHOWN_ERRORS = 3;
 const SHOWN_LENGTH = 40;
 
@@ -20,9 +24,11 @@ export interface BackupContent {
   manualKm: ManualKmData | null;
   /** Null when the file is older than the Notes. An empty list means that there were none. */
   notes: Note[] | null;
+  /** Null when the file is older than the due dates. An empty list means that there were none. */
+  dueDates: DueDate[] | null;
 }
 
-export type BackupRecords = Pick<BackupContent, 'maintenances' | 'manualKm' | 'notes'>;
+export type BackupRecords = Pick<BackupContent, 'maintenances' | 'manualKm' | 'notes' | 'dueDates'>;
 
 type Fields = Record<string, unknown>;
 
@@ -76,8 +82,32 @@ const checkNotes = (records: unknown[]): { notes: Note[]; errors: string[] } => 
   return { notes, errors };
 };
 
+const nameOfDueDate = (record: Fields, position: number) =>
+  typeof record.tipo === 'string' && record.tipo ? `Scadenza ${record.tipo.slice(0, SHOWN_LENGTH)}` : `Scadenza n. ${position}`;
+
+const checkDueDates = (records: unknown[]): { dueDates: DueDate[]; errors: string[] } => {
+  const dueDates: DueDate[] = [];
+  const errors: string[] = [];
+
+  records.forEach((record, index) => {
+    const fields = isObject(record) ? record : {};
+    const name = nameOfDueDate(fields, index + 1);
+    const result = parseDueDate({ tipo: textOf(fields.tipo), scadenza: textOf(fields.scadenza) });
+
+    if (!result.ok) {
+      errors.push(...Object.values(result.errors).map((message) => `${name}: ${message}.`));
+      return;
+    }
+    const id = getDueDateId(result.value.tipo);
+    if (fields._id !== id) errors.push(`${name}: identificativo non valido.`);
+    else if (dueDates.some(({ _id }) => _id === id)) errors.push(`${name}: tipo doppio.`);
+    else dueDates.push({ _id: id, ...result.value });
+  });
+  return { dueDates, errors };
+};
+
 /** Checks the records with the rules of the forms. One wrong record refuses them all. */
-const checkRecords = (records: unknown[], km: unknown, noteRecords: unknown[] | null, refusal: string): BackupRecords => {
+const checkRecords = (records: unknown[], km: unknown, noteRecords: unknown[] | null, dueDateRecords: unknown[] | null, refusal: string): BackupRecords => {
   const maintenances: Maintenance[] = [];
   const errors: string[] = [];
   const ids = new Set<string>();
@@ -117,23 +147,26 @@ const checkRecords = (records: unknown[], km: unknown, noteRecords: unknown[] | 
   const checkedNotes = noteRecords && checkNotes(noteRecords);
   if (checkedNotes) errors.push(...checkedNotes.errors);
 
+  const checkedDueDates = dueDateRecords && checkDueDates(dueDateRecords);
+  if (checkedDueDates) errors.push(...checkedDueDates.errors);
+
   if (errors.length > 0) {
     const others = errors.length - SHOWN_ERRORS;
     const lines = [refusal, ...errors.slice(0, SHOWN_ERRORS)];
     if (others > 0) lines.push(others === 1 ? 'Un altro errore.' : `Altri ${others} errori.`);
     throw new InvalidRecordsError(lines.join('\n'));
   }
-  return { maintenances, manualKm, notes: checkedNotes && checkedNotes.notes };
+  return { maintenances, manualKm, notes: checkedNotes && checkedNotes.notes, dueDates: checkedDueDates && checkedDueDates.dueDates };
 };
 
 /** Turns the documents of the phone into the content of the backup file, without database revisions. */
-export const buildBackup = (maintenances: Maintenance[], km: Kilometers | null, notes: Note[]): BackupContent => {
+export const buildBackup = (maintenances: Maintenance[], km: Kilometers | null, notes: Note[], dueDates: DueDate[]): BackupContent => {
   // 0 is the default shown by the app, never a km the user entered.
   const enteredKm = km?.km ? km : null;
-  if (maintenances.length === 0 && !enteredKm && notes.length === 0) {
+  if (maintenances.length === 0 && !enteredKm && notes.length === 0 && dueDates.length === 0) {
     throw new CloudBackupError('Non ci sono dati da salvare: il backup non è stato modificato.');
   }
-  const records = checkRecords(maintenances, enteredKm, notes, 'Backup non salvato.');
+  const records = checkRecords(maintenances, enteredKm, notes, dueDates, 'Backup non salvato.');
   return { formatVersion: FORMAT_VERSION, savedAt: new Date().toISOString(), ...records };
 };
 
@@ -156,12 +189,16 @@ const readFile = (text: string): BackupFields | null => {
 
 const hasNotesSection = (file: BackupFields) => file.formatVersion >= NOTES_FORMAT_VERSION;
 
+const hasDueDatesSection = (file: BackupFields) => file.formatVersion >= DUE_DATES_FORMAT_VERSION;
+
 export interface BackupSummary {
   savedAt?: string;
   /** Missing when the file is damaged. */
   maintenances?: number;
   /** Missing when the file is damaged, or older than the Notes. */
   notes?: number;
+  /** Missing when the file is damaged, or older than the due dates. */
+  dueDates?: number;
 }
 
 export const summarizeBackup = (text: string): BackupSummary => {
@@ -171,6 +208,7 @@ export const summarizeBackup = (text: string): BackupSummary => {
     savedAt: typeof savedAt === 'string' && !Number.isNaN(Date.parse(savedAt)) ? savedAt : undefined,
     maintenances: Array.isArray(file?.maintenances) ? file.maintenances.length : undefined,
     notes: file && hasNotesSection(file) && Array.isArray(file.notes) ? file.notes.length : undefined,
+    dueDates: file && hasDueDatesSection(file) && Array.isArray(file.dueDates) ? file.dueDates.length : undefined,
   };
 };
 
@@ -178,11 +216,12 @@ export const summarizeBackup = (text: string): BackupSummary => {
 export const parseBackup = (text: string): BackupRecords => {
   const file = readFile(text);
   const notes = file && hasNotesSection(file) ? file.notes : null;
-  if (!file || !Array.isArray(file.maintenances) || (notes !== null && !Array.isArray(notes))) {
+  const dueDates = file && hasDueDatesSection(file) ? file.dueDates : null;
+  if (!file || !Array.isArray(file.maintenances) || (notes !== null && !Array.isArray(notes)) || (dueDates !== null && !Array.isArray(dueDates))) {
     throw new CloudBackupError('Il backup è danneggiato: i dati del telefono non sono cambiati.');
   }
-  const content = checkRecords(file.maintenances, file.manualKm ?? null, notes, 'Nessun dato ripristinato.');
-  if (content.maintenances.length === 0 && !content.manualKm && !content.notes?.length) {
+  const content = checkRecords(file.maintenances, file.manualKm ?? null, notes, dueDates, 'Nessun dato ripristinato.');
+  if (content.maintenances.length === 0 && !content.manualKm && !content.notes?.length && !content.dueDates?.length) {
     throw new CloudBackupError('Il backup è vuoto: i dati del telefono non sono cambiati.');
   }
   return content;

@@ -60,6 +60,7 @@
 - **Revisioni**: Monitora le scadenze delle revisioni obbligatorie
 - **Commenti e costi**: Aggiungi un commento e il costo a ogni manutenzione
 - **Note libere**: Scrivi quello che vuoi ricordare della tua auto, senza tipo, km o costo
+- **Scadenze**: Salva quando scadono bollo e assicurazione, con un avviso da 30 giorni prima
 - **Chilometraggio**: Traccia il chilometraggio per ogni servizio
 
 ### Gestione Dati
@@ -184,6 +185,7 @@ Questo progetto è rilasciato sotto licenza **MIT** - vedi il file [LICENSE](LIC
 - **Vehicle inspections**: Monitor mandatory inspection deadlines
 - **Comments and costs**: Add a comment and the cost to each maintenance
 - **Free notes**: Write what you want to remember about your car, without a type, km or cost
+- **Due dates**: Save when road tax and insurance are due, with an alert from 30 days before
 - **Mileage tracking**: Track mileage for every service
 
 ### Data Management

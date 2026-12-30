@@ -24,24 +24,32 @@ const countMaintenances = (count: number) => (count === 1 ? '1 manutenzione' : `
 
 const countNotes = (count: number) => (count === 1 ? '1 nota' : `${count} note`);
 
-const countRecords = ({ maintenances, notes }: WrittenRecords) =>
-  notes === undefined ? countMaintenances(maintenances) : `${countMaintenances(maintenances)} e ${countNotes(notes)}`;
-
-const describeBackup = ({ savedAt, maintenances, notes }: ExistingBackup) =>
-  `del ${formatDate(savedAt)}, ${maintenances === undefined ? 'che non si riesce a leggere' : `con ${countRecords({ maintenances, notes })}`}`;
+const countDueDates = (count: number) => (count === 1 ? '1 scadenza' : `${count} scadenze`);
 
 const joinWithAnd = (parts: string[]) => [parts.slice(0, -1).join(', '), ...parts.slice(-1)].filter(Boolean).join(' e ');
+
+const countRecords = ({ maintenances, notes, dueDates }: WrittenRecords) =>
+  joinWithAnd([
+    countMaintenances(maintenances),
+    ...(notes === undefined ? [] : [countNotes(notes)]),
+    ...(dueDates === undefined ? [] : [countDueDates(dueDates)]),
+  ]);
+
+const describeBackup = ({ savedAt, maintenances, notes, dueDates }: ExistingBackup) =>
+  `del ${formatDate(savedAt)}, ${maintenances === undefined ? 'che non si riesce a leggere' : `con ${countRecords({ maintenances, notes, dueDates })}`}`;
 
 const describeLoss = ({ content, phone }: RestorePlan) => {
   const lost = [
     phone.maintenances > 0 && countMaintenances(phone.maintenances),
     phone.notes > 0 && content.notes && countNotes(phone.notes),
+    phone.dueDates > 0 && content.dueDates && countDueDates(phone.dueDates),
     phone.manualKm > 0 && content.manualKm && `il KM manuale (${phone.manualKm.toLocaleString('it-IT')} km)`,
   ].filter((part) => typeof part === 'string');
   const sentences = [
     lost.length > 0 ? `Sul telefono verranno sostituiti: ${joinWithAnd(lost)}.` : 'Sul telefono non ci sono dati da sostituire.',
     phone.manualKm > 0 && !content.manualKm && 'Il KM manuale del telefono resta.',
     phone.notes > 0 && !content.notes && 'Le note del telefono restano.',
+    phone.dueDates > 0 && !content.dueDates && 'Le scadenze del telefono restano.',
   ];
   return sentences.filter(Boolean).join(' ');
 };

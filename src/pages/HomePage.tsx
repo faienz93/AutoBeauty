@@ -5,13 +5,16 @@ import { IonContent, IonPage, useIonViewWillEnter } from '@ionic/react';
 import { Header } from '../components/Header';
 import { LastNoteCard } from '../components/LastNoteCard';
 import { CardMaintenance } from '../components/CardMaintenance';
+import { DueDateCard } from '../components/DueDateCard';
 import { Note } from '../types/NoteType';
+import { DueDate } from '../types/DueDateType';
 import { Kilometers } from '../types/KilometersType';
 import { calculateDaysSinceLastMaintenance, getDateToString, getStringToDate } from '../utils/dateUtils';
 import { useFetchMaintenances } from '../hooks/useFetchMaintenance';
-import { getMaintenanceWithHigherKm, getGroupByMaintenanceByKm, getMaxKmBetween } from '../utils/business';
+import { getMaintenanceWithHigherKm, getGroupByMaintenanceByKm, getMaxKmBetween, isDueDateNear } from '../utils/business';
 import { useFetchManualKm } from '../hooks/useFetchManualKm';
 import { useFetchNotes } from '../hooks/useFetchNotes';
+import { useFetchDueDates } from '../hooks/useFetchDueDates';
 import PageHeader from '../ui/PageHeader';
 import Loader from '../ui/Loader';
 
@@ -25,8 +28,10 @@ const HomePage = () => {
   const fetchMaintenances = useFetchMaintenances();
   const fetchManualKm = useFetchManualKm();
   const fetchNotes = useFetchNotes();
+  const fetchDueDates = useFetchDueDates();
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [dueDates, setDueDates] = useState<DueDate[]>([]);
 
   const maxMaintenanceKm = useMemo(() => {
     return getMaintenanceWithHigherKm(maintenances);
@@ -53,6 +58,15 @@ const HomePage = () => {
     }
   }, [fetchNotes]);
 
+  // Apart from the rest, for the same reason.
+  const loadDueDates = useCallback(async () => {
+    try {
+      setDueDates(await fetchDueDates());
+    } catch (error) {
+      console.error('Error loading due dates:', error);
+    }
+  }, [fetchDueDates]);
+
   const loadData = useCallback(async () => {
     try {
       const [maintenancesData, manualKmData] = await Promise.all([fetchMaintenances(), fetchManualKm()]);
@@ -74,11 +88,13 @@ const HomePage = () => {
   useEffect(() => {
     loadData();
     loadNotes();
-  }, [loadData, loadNotes]);
+    loadDueDates();
+  }, [loadData, loadNotes, loadDueDates]);
 
   useIonViewWillEnter(() => {
     loadData();
     loadNotes();
+    loadDueDates();
   });
 
   if (loading) return <Loader />;
@@ -93,6 +109,7 @@ const HomePage = () => {
           maxMaintenanceKm={maxMaintenanceKm}
           daysSinceLastMaintenance={maintenances.length > 0 ? calculateDaysSinceLastMaintenance(maintenances[0]?.data) : 0}
           isMaitenanceNeeded={isMaitenanceNeeded}
+          hasNearDueDate={dueDates.some(({ scadenza }) => isDueDateNear(scadenza))}
           hasMaintenances={maintenances.length > 0}
           isWrongKilometers={isWrongKilometers}>
           {notes.length > 0 && <LastNoteCard note={notes[0]} total={notes.length} />}
@@ -100,6 +117,9 @@ const HomePage = () => {
             Object.entries(groupByMaintenance ?? {}).map(([category, maintenance]) => (
               <CardMaintenance key={category} category={category} maintenance={maintenance as MaintenanceWithStatus} />
             ))}
+          {dueDates.map((dueDate) => (
+            <DueDateCard key={dueDate._id} dueDate={dueDate} />
+          ))}
         </PageHeader>
       </IonContent>
     </IonPage>
