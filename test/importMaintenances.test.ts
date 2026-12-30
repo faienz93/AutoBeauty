@@ -29,7 +29,7 @@ class FakeDb {
 
 class FakeKmDb {
   full = false;
-  constructor(public doc?: Doc & { km?: number }) {}
+  constructor(public doc?: Doc & { data?: string; km?: number }) {}
 
   get = async () => {
     if (!this.doc) throw Object.assign(new Error('missing'), { status: 404 });
@@ -149,8 +149,13 @@ const runImport = (text: string, db: FakeDb, kmDb = new FakeKmDb()) =>
   importMaintenances(readMaintenances(text), db, kmDb as never);
 
 describe('importMaintenances', () => {
-  it('replaces the Manual km already saved', async () => {
-    const kmDb = new FakeKmDb({ _id: 'manual-km', _rev: '4-a', km: 1 });
+  it('replaces an older Manual km', async () => {
+    const kmDb = new FakeKmDb({
+      _id: 'manual-km',
+      _rev: '4-a',
+      data: '10 mag 2025',
+      km: 1
+    });
     await runImport(csv('11 mag 2025|200|KM manuale||'), new FakeDb(), kmDb);
     expect(kmDb.doc).toEqual({
       _id: 'manual-km',
@@ -159,6 +164,22 @@ describe('importMaintenances', () => {
       km: 200
     });
   });
+
+  it.each(['11 mag 2025', '1 giu 2025'])(
+    'keeps the Manual km on the phone when its date is %s, not older than the file',
+    async (data) => {
+      const saved = { _id: 'manual-km', _rev: '4-a', data, km: 300 };
+      const kmDb = new FakeKmDb(saved);
+      const db = new FakeDb();
+      await runImport(
+        csv('10 mag 2025|100|Gomme|10|', '11 mag 2025|200|KM manuale||'),
+        db,
+        kmDb
+      );
+      expect(kmDb.doc).toEqual(saved);
+      expect(db.docs.size).toBe(1);
+    }
+  );
 
   it('removes the rows just added when the Manual km cannot be saved', async () => {
     vi.spyOn(console, 'error').mockImplementationOnce(() => {});

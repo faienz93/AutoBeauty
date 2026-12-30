@@ -38,38 +38,11 @@ vi.mock('../src/hooks/useDbContext', () => ({
   useKilometersDb: () => state.kmDb
 }));
 
-type AlertButton = string | { text: string; handler?: () => void };
 vi.mock('@ionic/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ionic/react')>()),
   IonButton: (props: { children: ReactNode; onClick: () => void }) => (
     <button onClick={props.onClick}>{props.children}</button>
   ),
-  IonAlert: (props: {
-    isOpen: boolean;
-    message: string;
-    buttons: AlertButton[];
-    onDidDismiss: () => void;
-  }) =>
-    props.isOpen && (
-      <div role="alertdialog">
-        <p>{props.message}</p>
-        {props.buttons.map((button) => {
-          const { text, handler } =
-            typeof button === 'string'
-              ? { text: button, handler: undefined }
-              : button;
-          const choose = () => {
-            handler?.();
-            props.onDidDismiss();
-          };
-          return (
-            <button key={text} onClick={choose}>
-              {text}
-            </button>
-          );
-        })}
-      </div>
-    ),
   IonToast: ({ isOpen, message }: { isOpen: boolean; message?: string }) =>
     isOpen ? <output>{message}</output> : null
 }));
@@ -100,35 +73,11 @@ const importFile = (text: string) => {
 const imported = () => screen.findByText('File salvato con successo!');
 
 describe('CSV import', () => {
-  it('saves the Manual km without asking when the phone has none', async () => {
-    kmDb.docs = [];
+  it('saves the Maintenances and a more recent Manual km', async () => {
     importFile(csv(maintenanceRow, kmRow));
     await imported();
-    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(maintenanceDb.docs).toHaveLength(1);
-    expect(kmDb.docs).toEqual([
-      { _id: 'manual-km', data: '11 mag 2025', km: 200 }
-    ]);
-  });
-
-  it('shows both values and changes nothing before the user chooses', async () => {
-    importFile(csv(maintenanceRow, kmRow));
-    const alert = await screen.findByRole('alertdialog');
-    expect(alert.textContent).toContain('Sul telefono: 150 km del 9 mag 2025.');
-    expect(alert.textContent).toContain('Nel file: 200 km del 11 mag 2025.');
-    expect(maintenanceDb.docs).toHaveLength(0);
-    expect(kmDb.docs).toEqual([phoneKm]);
-  });
-
-  it.each([
-    ['Quello del telefono', 150],
-    ['Quello del file', 200]
-  ])('adds the Maintenances and keeps "%s"', async (choice, km) => {
-    importFile(csv(maintenanceRow, kmRow));
-    fireEvent.click(await screen.findByText(choice));
-    await imported();
-    expect(maintenanceDb.docs).toHaveLength(1);
-    expect(kmDb.docs).toMatchObject([{ km }]);
+    expect(kmDb.docs).toMatchObject([{ data: '11 mag 2025', km: 200 }]);
   });
 
   it('leaves the Manual km alone when the file has none', async () => {

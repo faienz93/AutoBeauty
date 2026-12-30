@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import { Maintenance } from '../../types/MaintenanceType';
-import { getUUIDKey } from '../../utils/business';
+import { getUUIDKey, isMoreRecentOrEqual } from '../../utils/business';
 import { ManualKmData, parseMaintenance, parseManualKm } from '../../utils/maintenanceRecord';
 import { readManualKm } from '../database/manualKm';
 import type { PouchDbService } from '../database/pouchDbService';
@@ -92,7 +92,7 @@ export const readMaintenances = (text: string): CsvContent => {
   return { maintenances, manualKm };
 };
 
-/** Adds every Maintenance to the history and replaces the Manual km when there is one, or changes nothing. */
+/** Adds every Maintenance to the history and keeps the most recent Manual km, or changes nothing. */
 export const importMaintenances = async ({ maintenances, manualKm }: CsvContent, db: BulkDb, kmDb: Pick<PouchDbService, 'get' | 'put'>): Promise<void> => {
   // bulkDocs reports per-document failures in its result instead of throwing.
   const results = await db.bulkDocs(maintenances);
@@ -102,7 +102,9 @@ export const importMaintenances = async ({ maintenances, manualKm }: CsvContent,
   if (!failure && manualKm) {
     try {
       const current = await readManualKm(kmDb);
-      await kmDb.put({ _id: 'manual-km', ...(current?._rev && { _rev: current._rev }), ...manualKm });
+      // An old file must not bring the car's km back.
+      const keepsCurrent = current?.km && isMoreRecentOrEqual(current.data, manualKm.data);
+      if (!keepsCurrent) await kmDb.put({ _id: 'manual-km', ...(current?._rev && { _rev: current._rev }), ...manualKm });
     } catch (error) {
       console.error('Manual km not imported:', error);
       failure = 'il KM manuale non è stato salvato';
